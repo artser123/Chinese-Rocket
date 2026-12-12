@@ -435,6 +435,12 @@ $("cards").addEventListener("click", (e) => {
     aiChatOpen();
     return;
   }
+  if (gameMode === "stats") {
+    // หน้าสถิติไม่มีหน้าตั้งค่า — เปิดตรงจากหน้าแรก
+    card.classList.remove("selected");
+    startStats();
+    return;
+  }
   if (gameMode === "reader") {
     startReaderGame();
     return;
@@ -865,10 +871,15 @@ window.__handleAndroidBack = function () {
     return true;
   }
   // หน้าต่างคำอธิบายจาก AI (เปิดจากฟองคำศัพท์ อยู่นอก .screen) — Back = ปิดหน้าต่างกลับไปเกมเดิม
-  if (aiHistoryBack() || aiPanelClose()) return true;
+  if (crAiAppMenuClose() || aiHistoryBack() || aiPanelClose()) return true;
   const active = document.querySelector(".screen.active");
   if (!active || active === menuEl) return false;
 
+  // หน้าสถิติ: Back = กลับหน้าแรกทันที (ไม่ใช่เกม ไม่ต้องถามยืนยัน)
+  if (active.id === "stats") {
+    quitStats();
+    return true;
+  }
   // ฟองคำศัพท์ในพอดแคสต์/เกมอ่าน: Back = ปิดฟอง แล้วเสียงเล่นต่อ (ไม่ออกจากบทความ)
   if (!$("cpWordPopup").hidden && (active.id === "podcast" || active.id === "reader")) {
     cpHideWordPopup();

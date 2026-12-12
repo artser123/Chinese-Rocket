@@ -330,6 +330,7 @@ function dictRenderResults(results, query) {
     return;
   }
   dictResults.innerHTML = "";
+  const appAi = typeof cpAppAiAvailable === "function" && cpAppAiAvailable(); // ปุ่ม 📲 ถามแอป AI ในเครื่อง
   for (const r of results) {
     const entry = document.createElement("div");
     entry.className = "dict-entry";
@@ -359,7 +360,8 @@ function dictRenderResults(results, query) {
       <button class="dict-speak-btn" data-zh="${r.zh}" data-py="${r.py || ""}">🔊 ฟังเสียง</button>
       <button class="dict-copy-btn" data-zh="${r.zh}">📋 คัดลอก</button>
       ${hasCjk ? `<button class="dict-stroke-btn" data-zh="${r.zh}">✍️ ดูเส้นขีด</button>` : ""}
-      <a class="bing-link" href="${bingUrl}" target="_blank" rel="noopener" data-cr-web>🌐 แปลด้วย Bing</a>`;
+      <a class="bing-link" href="${bingUrl}" target="_blank" rel="noopener" data-cr-web>🌐 แปลด้วย Bing</a>
+      ${appAi ? `<button class="dict-app-ai-btn" data-word="${dictEsc(r.zh.split(/[｜|]/)[0].trim())}" aria-expanded="false" title="ถามแอป AI ในเครื่องเรื่องคำนี้">📲 ถามแอป AI</button>` : ""}`;
     html += `</div>`;
     if (hasCjk) html += DICT_STROKES_HTML;
     if (examples.length) {
@@ -369,7 +371,7 @@ function dictRenderResults(results, query) {
           <div class="dict-example-zh" lang="zh">${dictEsc(ex[0])}</div>
           <div class="dict-example-pinyin">${dictEsc(ex[1])}</div>
           <div class="dict-example-th">${dictEsc(ex[2])}</div>
-          <div class="dict-example-actions"><button class="dict-ex-speak-btn" data-zh="${dictEsc(ex[0])}">🔊 ฟัง</button>${AI_ON ? `<button class="dict-ex-ai-btn" data-zh="${dictEsc(ex[0])}" data-py="${dictEsc(ex[1])}" data-th="${dictEsc(ex[2])}" data-lvl="${dictEsc(r.lvl)}" title="ให้ AI อธิบายทั้งประโยค">📖 อธิบายทั้งประโยค</button>` : ""}</div>
+          <div class="dict-example-actions"><button class="dict-ex-speak-btn" data-zh="${dictEsc(ex[0])}">🔊 ฟัง</button>${AI_ON ? `<button class="dict-ex-ai-btn" data-zh="${dictEsc(ex[0])}" data-py="${dictEsc(ex[1])}" data-th="${dictEsc(ex[2])}" data-lvl="${dictEsc(r.lvl)}" title="ให้ AI อธิบายทั้งประโยค">📖 อธิบายทั้งประโยค</button>` : ""}${appAi ? `<button class="dict-app-ai-btn" data-word="${dictEsc(r.zh.split(/[｜|]/)[0].trim())}" data-zh="${dictEsc(ex[0])}" aria-expanded="false" title="ถามแอป AI ในเครื่องเรื่องประโยคนี้">📲 ถามแอป AI</button>` : ""}</div>
         </div>`;
       }
       html += `</div>`;
@@ -394,6 +396,13 @@ function dictRenderResults(results, query) {
         sub: [d.py, d.th].filter(Boolean).join(" · "),
         level: /^(\d|7-9)$/.test(d.lvl || "") ? d.lvl : "",
       });
+    });
+  });
+  // 📲 ถามแอป AI ในเครื่อง (คำ หรือประโยคตัวอย่างที่เน้นคำนั้น) — เมนูเลือกแอปจาก js/11-copy.js
+  dictResults.querySelectorAll(".dict-app-ai-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sfx.click();
+      crAskAiApp(crAppAiPrompt(btn.dataset.word || "", btn.dataset.zh || ""), btn);
     });
   });
   // wire up copy buttons

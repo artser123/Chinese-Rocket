@@ -68,6 +68,10 @@
       <div class="card-icon" aria-hidden="true"><img src="icons/modes/aichat.webp" alt="" width="256" height="256" decoding="async" draggable="false"></div>
       <div class="card-title">ถามอาจารย์ AI</div>
     </button>
+    <button class="card" data-mode="stats" hidden>
+      <div class="card-icon" aria-hidden="true"><img src="icons/modes/stats.webp" alt="" width="256" height="256" decoding="async" draggable="false"></div>
+      <div class="card-title">สถิติการเล่น</div>
+    </button>
     <button class="card" data-mode="meteor">
       <div class="card-icon" aria-hidden="true"><img src="icons/modes/meteor.webp" alt="" width="256" height="256" decoding="async" draggable="false"></div>
       <div class="card-title">เกมยิงอุกกาบาต</div>
@@ -497,6 +501,22 @@
     <button id="fvStrokeBtn" class="big-btn secondary fv-tool" type="button" title="ดูวิธีเขียน (เส้นขีด)" aria-label="ดูวิธีเขียน (เส้นขีด)">✍️</button>
     <button id="fvNextBtn" class="big-btn secondary fv-nav" type="button" title="การ์ดถัดไป" aria-label="การ์ดถัดไป">⏭</button>
   </div>
+</div>
+
+<!-- PLAY STATS SCREEN (APK only; ?statsPreview=1 on localhost) -->
+<div id="stats" class="screen">
+  <div class="st-top">
+    <div class="st-head">
+      <h2 class="st-title">📊 สถิติการเล่น</h2>
+      <button id="stQuitBtn" class="icon-btn" type="button" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">✖️</button>
+    </div>
+    <div id="stRange" class="st-range" role="group" aria-label="ช่วงเวลา">
+      <button class="st-range-btn" type="button" data-range="7">7 วัน</button>
+      <button class="st-range-btn" type="button" data-range="30">30 วัน</button>
+      <button class="st-range-btn" type="button" data-range="all">ทั้งหมด</button>
+    </div>
+  </div>
+  <div id="stBody" class="st-body"></div>
 </div>
 
 <!-- SENTENCE ORDERING GAME SCREEN -->
@@ -1197,9 +1217,12 @@
     <button id="cpWordSpeakBtn" class="cpw-btn" type="button">🔊 ฟังเสียงคำนี้</button>
     <button id="cpWordStrokeBtn" class="cpw-btn" type="button" title="เปิดหน้าต่างอนิเมชันลำดับเส้นขีด">✍️ ดูเส้นขีด</button>
     <button id="cpWordBingBtn" class="cpw-btn" type="button" title="แปลคำนี้ด้วย Bing Translator">🌐 แปลด้วย Bing</button>
+    <button id="cpWordBingSentBtn" class="cpw-btn" type="button" title="แปลทั้งประโยคด้วย Bing Translator" hidden>🌐 แปลทั้งประโยค (Bing)</button>
     <button id="cpWordAiBtn" class="cpw-btn" type="button" title="ให้ AI อธิบายคำนี้ในประโยค">🤖 อธิบายคำนี้</button>
     <button id="cpWordAiSentBtn" class="cpw-btn" type="button" title="ให้ AI อธิบายภาพรวมทั้งประโยค: ความหมาย คำศัพท์ ไวยากรณ์ และบริบท">📖 อธิบายทั้งประโยค</button>
+    <button id="cpWordAppAiBtn" class="cpw-btn" type="button" title="ส่งคำถามไปที่แอป AI ในเครื่อง (DeepSeek / Gemini / ChatGPT …) ไม่ผ่าน API ของเกม" aria-expanded="false" hidden>📲 ถามแอป AI ในเครื่อง</button>
   </div>
+  <div id="cpWordAppRow" class="cpw-app-row" hidden></div>
 </div>
 
 <!-- AI PANEL — หน้าต่างเกือบเต็มจอของปุ่ม 🤖/📖 ในฟองคำศัพท์ (Cloudflare Worker → Gemini หรือ DeepSeek โดยตรง).
@@ -1415,6 +1438,7 @@
 <script src="js/16-missions.js"></script>
 <script src="js/17-flashcards.js"></script>
 <script src="js/18-flashview.js"></script>
+<script src="js/19-stats.js"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));

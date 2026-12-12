@@ -117,8 +117,8 @@ function fvRender(item) {
   const img = $("fvImg");
   img.src = item.img;
   img.alt = item.th || item.zh;
-  $("fvZh").textContent = item.zh;
-  $("fvPy").textContent = item.py || "";
+  fcRenderZh($("fvZh"), item);
+  $("fvPy").textContent = fcPyText(item);
   $("fvTh").textContent = item.th || "";
   fv.revealed = false;
   fvApplyDisplay();
@@ -228,7 +228,9 @@ function fvPlayCurrent() {
   if (fvVoice === "off") { done(); return; }
   $("fvCard").classList.add("speaking");
   const key = wordAudioKey(item.zh, item.py);
-  const zh = [{ url: `audio/zh/${key}.mp3`, tts: [item.zh, "zh-CN"], ...LIS_EDGE_TTS_TRIM }];
+  // คลิปของชุดการ์ดจีน 2,150 คำ (item.za) อัดมาเองและสั้น (~0.8 วิ เงียบหัวท้ายแค่ ~0.15/0.2 วิ)
+  // จึงไม่ตัดหัวท้ายแบบคลิป edge-tts — ตัด 0.62 วิท้ายจะกินตัวคำไปครึ่งหนึ่ง
+  const zh = [{ url: fcZhUrl(item), tts: [item.zh, "zh-CN"], ...(item.za ? {} : LIS_EDGE_TTS_TRIM) }];
   const th = [{ url: `audio/th_fc/${item.ta || key}.mp3`, tts: [item.th, "th-TH"], ...LIS_EDGE_TTS_TRIM }];
   lisPlayMediaItems(zh, () => {
     if (!alive()) return;

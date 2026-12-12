@@ -748,6 +748,21 @@ function voCreateCardElement(item, index) {
     });
     actions.appendChild(aiBtn);
   }
+  if (cpAppAiAvailable()) {
+    // 📲 ถามแอป AI ในเครื่อง (DeepSeek / Gemini / ChatGPT …) — ส่งคำถามเรื่องคำนี้ ไม่ผ่าน API ของเกม
+    const appBtn = document.createElement("button");
+    appBtn.type = "button";
+    appBtn.className = "vo-item-app-ai-btn";
+    appBtn.title = `ถามแอป AI ในเครื่องเรื่องคำว่า ${item.zh}`;
+    appBtn.setAttribute("aria-label", appBtn.title);
+    appBtn.setAttribute("aria-expanded", "false");
+    appBtn.textContent = "📲";
+    appBtn.addEventListener("click", () => {
+      sfx.click();
+      voAskAiApp(crAppAiPrompt(voPrimaryZh(item.zh), ""), appBtn);
+    });
+    actions.appendChild(appBtn);
+  }
 
   header.appendChild(actions);
   card.appendChild(header);
@@ -849,6 +864,21 @@ function voCreateCardElement(item, index) {
         });
         zhLine.appendChild(sAiBtn);
       }
+      if (cpAppAiAvailable()) {
+        // 📲 ถามแอป AI ในเครื่องเรื่องประโยคนี้ (เน้นคำของการ์ด)
+        const sAppBtn = document.createElement("button");
+        sAppBtn.type = "button";
+        sAppBtn.className = "vo-sent-app-ai-btn";
+        sAppBtn.title = "ถามแอป AI ในเครื่องเรื่องประโยคนี้";
+        sAppBtn.setAttribute("aria-label", sAppBtn.title);
+        sAppBtn.setAttribute("aria-expanded", "false");
+        sAppBtn.textContent = "📲 ถามแอป AI";
+        sAppBtn.addEventListener("click", () => {
+          sfx.click();
+          voAskAiApp(crAppAiPrompt(voPrimaryZh(item.zh), sent.zh), sAppBtn);
+        });
+        zhLine.appendChild(sAppBtn);
+      }
 
       sCard.appendChild(zhLine);
 
@@ -912,6 +942,12 @@ function voCreateCardElement(item, index) {
 function voOpenAi(ctx) {
   if (voPlayAllActive) voStopPlayAll();
   if (typeof aiOpenWith === "function") aiOpenWith(ctx);
+}
+
+// ปุ่ม 📲: หยุดเล่นเสียงวนก่อน (กำลังจะออกไปแอปอื่น) แล้วเปิดเมนูเลือกแอป AI
+function voAskAiApp(text, anchor) {
+  if (voPlayAllActive) voStopPlayAll();
+  crAskAiApp(text, anchor);
 }
 
 // คำในคลังบางคำเป็นคู่ "爸爸｜爸" — ส่งให้ AI เฉพาะรูปแรก

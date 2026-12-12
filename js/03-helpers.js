@@ -323,8 +323,10 @@ function startGame(level) {
 }
 
 function switchScreen(el) {
-  [menuEl, gameEl, overEl, $("quiz"), $("sentQuiz"), $("sent"), $("fill"), $("zombie"), $("matching"), $("bomb"), $("dict"), $("speak"), $("listen"), $("podcast"), $("reader"), $("copy"), $("trace"), $("vocaboverview"), $("flashcards"), $("flashview"), $("setup")].forEach((s) => s.classList.remove("active"));
+  [menuEl, gameEl, overEl, $("quiz"), $("sentQuiz"), $("sent"), $("fill"), $("zombie"), $("matching"), $("bomb"), $("dict"), $("speak"), $("listen"), $("podcast"), $("reader"), $("copy"), $("trace"), $("vocaboverview"), $("flashcards"), $("flashview"), $("stats"), $("setup")].forEach((s) => s.classList.remove("active"));
   el.classList.add("active");
+  // ตัวเก็บสถิติการเล่น (js/19-stats.js โหลดทีหลัง — เช็กก่อนเรียก): จับเวลา/นับครั้งตามหน้าจอที่เปิด
+  if (typeof statsOnScreen === "function") statsOnScreen(el);
   // เลเยอร์ FX ของโหมดระเบิดเป็น fixed เต็มจอ — ซ่อนไว้เสมอถ้าไม่ได้อยู่หน้าเกมระเบิด
   const bombFxEl = $("bombFx");
   if (bombFxEl) bombFxEl.style.display = el === $("bomb") ? "" : "none";

@@ -86,6 +86,9 @@ flashcards_new/
 data/flashcards_new.js
 flashcards_hsk/
 data/flashcards_hsk.js
+flashcards_book/
+data/flashcards_book.js
+audio/zh_book/
 mixamo/
 
 # Private example sentences from the Mookmpp HSK 3.0 cards (personal use only; APK-only)

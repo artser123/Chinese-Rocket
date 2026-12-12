@@ -10,7 +10,9 @@
    (ภาพจากชุดของ kids-flashcards.com ใช้ส่วนตัวได้แต่ห้ามเผยแพร่ เหมือนพอดแคสต์ MaoMi)
    ชุดการ์ดคำศัพท์ HSK 1–9 (window.FLASHCARD_CATS_HSK, data/flashcards_hsk.js จาก
    tools/build_flashcard_hsk.py — ภาพประกอบประโยคตัวอย่างของการ์ด Mookmpp "ใช้ส่วนตัวเท่านั้น")
-   ก็เป็นข้อมูลส่วนตัวแบบเดียวกัน โหลดพร้อมกับชุดภาพถ่าย */
+   ก็เป็นข้อมูลส่วนตัวแบบเดียวกัน โหลดพร้อมกับชุดภาพถ่าย
+   ชุด "การ์ดจีน 2,150 คำ" (window.FLASHCARD_CATS_BOOK, data/flashcards_book.js จาก
+   tools/build_flashcard_book.py — 92 หมวดย่อยจากหนังสือ) เป็นกลุ่มที่ 4 ส่วนตัวแบบเดียวกัน */
 let fc = null;
 const FC_ALL = "all";
 const FC_SCORE_PER_CARD = 10;
@@ -25,7 +27,8 @@ let fcAutoZh = localStorage.getItem("cr_flashcards_auto") === "on";
 const fcBaseCats = () => window.FLASHCARD_CATS || [];
 const fcNewCats = () => window.FLASHCARD_CATS_NEW || [];
 const fcHskCats = () => window.FLASHCARD_CATS_HSK || [];
-const fcAllCats = () => fcBaseCats().concat(fcNewCats(), fcHskCats());
+const fcBookCats = () => window.FLASHCARD_CATS_BOOK || [];
+const fcAllCats = () => fcBaseCats().concat(fcNewCats(), fcHskCats(), fcBookCats());
 const FC_NEW_ON = !!window.CR_OFFLINE_APP ||
   (POD_PREVIEW_HOST.test(location.hostname) && new URLSearchParams(location.search).get("fcNewPreview") === "1");
 
@@ -34,7 +37,8 @@ function fcLoadNewDeck() {
   // APK: รูปของสองชุดนี้อยู่ในแพ็กเนื้อหาเสริม "flashcards" — ยังไม่ติดตั้งก็ไม่แสดงชุด (รูปจะเสีย)
   // crPacksRefresh() เรียกฟังก์ชันนี้ซ้ำหลังรู้ผล/หลังนำเข้าแพ็ก
   if (!FC_NEW_ON || !crPackOk("flashcards", true)) return;
-  for (const [file, global] of [["data/flashcards_new.js", "FLASHCARD_CATS_NEW"], ["data/flashcards_hsk.js", "FLASHCARD_CATS_HSK"]]) {
+  for (const [file, global] of [["data/flashcards_new.js", "FLASHCARD_CATS_NEW"], ["data/flashcards_hsk.js", "FLASHCARD_CATS_HSK"],
+    ["data/flashcards_book.js", "FLASHCARD_CATS_BOOK"]]) {
     if (Array.isArray(window[global])) continue;
     const script = document.createElement("script");
     script.src = file;
@@ -91,6 +95,7 @@ function fcCatGroups() {
   const groups = [{ key: "base", label: "📚 ชุดการ์ดหลัก", cats: fcBaseCats() }];
   if (fcNewCats().length) groups.push({ key: "new", label: "📷 ชุดภาพถ่ายเพิ่มเติม", cats: fcNewCats() });
   if (fcHskCats().length) groups.push({ key: "hsk", label: "🈶 การ์ดคำศัพท์ HSK 1–9", cats: fcHskCats() });
+  if (fcBookCats().length) groups.push({ key: "book", label: "🎴 การ์ดจีน 2,150 คำ", cats: fcBookCats() });
   return groups;
 }
 
@@ -118,7 +123,7 @@ function fcRenderSetupCats() {
       b.type = "button";
       b.className = "fc-pick-item";
       b.dataset.cat = c.id;
-      b.dataset.search = `${c.th} ${c.zh} ${c.id}`.toLowerCase();
+      b.dataset.search = `${c.th} ${c.zh} ${c.id} ${c.ch || ""}`.toLowerCase();
       b.innerHTML = `<span class="fc-pick-icon" aria-hidden="true">${c.icon}</span>` +
         `<span class="fc-pick-name"></span><span class="fc-pick-n">${c.items.length}</span>` +
         `<span class="fc-pick-check" aria-hidden="true">✓</span>`;
@@ -298,8 +303,8 @@ function nextFcQuestion() {
   const others = shuffle(cat.items.filter((w) => w.zh !== fc.item.zh && w.img !== fc.item.img)).slice(0, 3);
   fc.options = shuffle([fc.item, ...others]);
   $("fcCatTag").textContent = `${cat.icon} ${cat.th} · ${cat.zh}`;
-  $("fcZh").textContent = fc.item.zh;
-  $("fcPy").textContent = fc.item.py || "";
+  fcRenderZh($("fcZh"), fc.item);
+  $("fcPy").textContent = fcPyText(fc.item);
   $("fcTh").textContent = fc.item.th || "";
   fcApplyDisplay();
   if (fcAutoZh) fcSpeakZh(fc.item);
@@ -367,18 +372,31 @@ function fcAnswer(i) {
 
 // เสียงคำ: จีนจาก audio/zh (ใช้ร่วมทุกโหมด) + ไทยจาก audio/th_fc ที่อ่าน "คำไทยบนการ์ด" ตรงตัว
 // (audio/th/<คำ>.mp3 ใช้ร่วมกับชุดคำอื่นและมักอ่านคำแปลคนละแบบ เช่น 香蕉 → "กล้วยหอมเพิ่มพลังงาน")
+// ชุดการ์ดจีน 2,150 คำ มีเสียงจีนที่อัดมาเองของทุกใบ (item.za = รหัสการ์ด → audio/zh_book/<id>.mp3)
+// ใช้เฉพาะโหมดแฟลชการ์ด — audio/zh/<คำ>.mp3 ที่โหมดอื่นใช้ร่วมกันไม่ถูกแทนที่
+// การ์ด "A / B" ของชุดการ์ดจีน 2,150 คำ: คลิปอ่านทั้งสองคำ จึงแสดงคำที่สอง (zx) + พินอิน (px) ด้วย
+// คำที่สองขึ้นบรรทัดใหม่ตัวเล็กลง (.fc-zh-alt) — ต่อท้ายบรรทัดเดียวกันแล้วดันปุ่มลำโพงตกจอบนมือถือ
+function fcRenderZh(el, item) {
+  el.textContent = item.zh;
+  if (!item.zx) return;
+  const alt = document.createElement("span");
+  alt.className = "fc-zh-alt";
+  alt.textContent = `/ ${item.zx}`;
+  el.appendChild(alt);
+}
+const fcPyText = (item) => item.zx ? `${item.py || ""} / ${item.px || ""}` : (item.py || "");
+const fcZhUrl = (item) => item.za ? `audio/zh_book/${item.za}.mp3` : `audio/zh/${wordAudioKey(item.zh, item.py)}.mp3`;
 function fcSpeakWord(item, onDone) {
   const key = wordAudioKey(item.zh, item.py);
   wordAudio.play([
-    { url: `audio/zh/${key}.mp3`, tts: [item.zh, "zh-CN"] },
+    { url: fcZhUrl(item), tts: [item.zh, "zh-CN"] },
     { url: `audio/th_fc/${item.ta || key}.mp3`, tts: [item.th, "th-TH"], duck: true },
   ], onDone);
 }
 
 // เสียงจีนอย่างเดียว (ตั้งค่า "อ่านเสียงจีนอัตโนมัติ") — ไฟล์เดียวกับปุ่ม 🔊 แต่ไม่ต่อด้วยคำแปลไทย
 function fcSpeakZh(item) {
-  const key = wordAudioKey(item.zh, item.py);
-  wordAudio.play([{ url: `audio/zh/${key}.mp3`, tts: [item.zh, "zh-CN"] }]);
+  wordAudio.play([{ url: fcZhUrl(item), tts: [item.zh, "zh-CN"] }]);
 }
 
 function fcFinish() {

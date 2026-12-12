@@ -266,6 +266,15 @@ function cpShowWordPopup(word, chip) {
   // "อธิบายทั้งประโยค": ซ่อนเมื่อไม่มีประโยครอบคำ และในเกมเติมคำก่อนตอบ (คำแปลทั้งประโยคจะเฉลยช่องว่าง)
   const sent = typeof cpPopupSentence === "function" ? cpPopupSentence() : "";
   $("cpWordAiSentBtn").hidden = !AI_ON || !sent || sent === word || sent.includes("＿");
+  // "แปลทั้งประโยคด้วย Bing": มีเฉพาะเมื่อคำอยู่ในประโยค (ไม่ใช่ AI จึงแสดงทั้งเว็บและ APK);
+  // ซ่อนในเกมเติมคำก่อนตอบ เหมือนปุ่ม 📖 เพราะคำแปลทั้งประโยคจะเฉลยช่องว่าง
+  const rawSent = cpPopupSentenceText();
+  const wholeText = !!rawSent && !chip.closest(".cp-zh-tok, .pod-word, .reader-word");
+  $("cpWordBingSentBtn").hidden = !rawSent || rawSent.includes("＿") || (!wholeText && rawSent === word);
+  // แตะทั้งประโยค (ไม่ใช่แตะคำ): ปุ่ม "แปลคำนี้" จะซ้ำกับปุ่มแปลทั้งประโยค จึงซ่อนไว้
+  $("cpWordBingBtn").hidden = wholeText;
+  $("cpWordAppAiBtn").hidden = !cpAppAiAvailable();
+  cpAppRowClose();
   const pop = $("cpWordPopup");
   pop.hidden = false;
   cpPlaceWordPopup(chip); // วัดขนาดหลัง unhide เพื่อวางกล่องให้พ้นขอบจอ
@@ -325,6 +334,202 @@ $("cpWordBingBtn").addEventListener("click", () => {
   cpHideWordPopup();
   if (word) crOpenWeb(dictBingUrl(word));
 });
+// แปลทั้งประโยคที่คำนั้นอยู่ด้วย Bing (เกมประโยค/พอดแคสต์/บทอ่าน)
+$("cpWordBingSentBtn").addEventListener("click", () => {
+  sfx.click();
+  const sent = cpPopupSentenceText();
+  if (sent) crPopupHoldAway();
+  cpHideWordPopup();
+  if (sent) crOpenWeb(dictBingUrl(sent));
+});
+
+// ===== ถามแอป AI ในเครื่อง (DeepSeek / Gemini / ChatGPT …) — ไม่ผ่าน API ของเกม =====
+// APK: NativeAiApps (Intent ACTION_SEND ไปที่แอปนั้นตรง ๆ; แอปที่ไม่รับข้อความแชร์จะถูกเปิดขึ้นมา
+// และคำถามอยู่ในคลิปบอร์ดให้วาง) — เว็บ: navigator.share (แผงแชร์ของมือถือ) ถ้ามี
+const CP_AI_APPS = {
+  deepseek: "🐋 DeepSeek", gemini: "✨ Gemini", chatgpt: "💬 ChatGPT",
+  doubao: "豆包 Doubao", qwen_intl: "🧠 Qwen", qwen: "通义 Qwen", kimi: "🌙 Kimi",
+};
+let cpAiAppsCache = null; // [{id, pkg, share}] ของแอปที่ติดตั้ง (ถามระบบครั้งเดียวต่อการเปิดแอป)
+function cpAiAppsPlugin() {
+  const P = window.CR_OFFLINE_APP && window.Capacitor && window.Capacitor.Plugins;
+  return P && P.NativeAiApps ? P.NativeAiApps : null;
+}
+function cpAppAiAvailable() {
+  return !!cpAiAppsPlugin() || typeof navigator.share === "function";
+}
+function cpAppAiPrompt() {
+  let sent = cpPopupSentenceText();
+  if (sent.includes("＿")) sent = ""; // เกมเติมคำก่อนตอบ: ไม่ส่งประโยคที่มีช่องว่าง (จะได้ไม่เฉลย)
+  return crAppAiPrompt(cpPopupWord || "", sent);
+}
+// คำถามที่ส่งไปแอป AI: มีประโยค → อธิบายทั้งประโยค (เน้นคำ word ถ้าให้มา); ไม่มี → อธิบายคำ
+function crAppAiPrompt(word, sent) {
+  word = String(word || "").trim();
+  sent = String(sent || "").trim();
+  const list = "1. แสดงตัวอักษรจีน พินอิน พร้อมเครื่องหมายวรรณยุกต์\n2. คำแปลภาษาไทย\n3. คำศัพท์ทีละคำ (จีน / พินอิน / ความหมายไทย)\n4. ไวยากรณ์หรือโครงสร้างที่ใช้\n5. บริบทการใช้และข้อควรระวัง";
+  // กติกาท้ายคำถาม: ภาษาจีนทุกคำ/วลี/ประโยคในคำอธิบายต้องมีพินอินกำกับ
+  const rule = "\n\nสำคัญ: ทุกครั้งที่มีภาษาจีนในคำอธิบาย (คำ วลี หรือประโยค) ให้เขียนพินอินพร้อมเครื่องหมายวรรณยุกต์กำกับในวงเล็บต่อท้ายทุกครั้ง เช่น 学习 (xuéxí)";
+  if (sent) {
+    const focus = word && word !== sent ? `\n(อธิบายคำว่า「${word}」ในประโยคนี้เป็นพิเศษด้วย)` : "";
+    return `ช่วยอธิบายประโยคภาษาจีนนี้เป็นภาษาไทย\n\n${sent}\n${focus}\n\n${list}${rule}`;
+  }
+  return `ช่วยอธิบายคำภาษาจีน「${word}」เป็นภาษาไทย\n\n1. แสดงตัวอักษรจีน พินอิน พร้อมเครื่องหมายวรรณยุกต์\n2. ความหมายภาษาไทย\n3. คำที่มักใช้คู่กัน\n4. ประโยคตัวอย่าง 2 ประโยค (จีน / พินอิน / แปลไทย)\n5. ข้อควรระวังในการใช้${rule}`;
+}
+function cpAppRowClose() {
+  const row = $("cpWordAppRow");
+  row.hidden = true;
+  $("cpWordAppAiBtn").setAttribute("aria-expanded", "false");
+}
+async function cpAppAiSend(id) {
+  const text = cpAppAiPrompt();
+  if (!text) return;
+  if (id) localStorage.setItem("cr_ai_app", id);
+  crPopupHoldAway();
+  const app = (cpAiAppsCache || []).find((a) => a.id === id);
+  cpHideWordPopup();
+  const plugin = cpAiAppsPlugin();
+  if (plugin) {
+    try { await plugin.send({ text, pkg: app ? app.pkg : "" }); } catch (e) { console.warn("NativeAiApps.send", e); }
+    return;
+  }
+  try { await navigator.share({ text }); } catch (e) { /* ผู้ใช้ปิดแผงแชร์ */ }
+}
+async function cpAppRowOpen() {
+  const row = $("cpWordAppRow");
+  const plugin = cpAiAppsPlugin();
+  if (!plugin) { cpAppAiSend(""); return; } // เว็บ: แผงแชร์ของระบบเลือกแอปเอง
+  if (!cpAiAppsCache) {
+    try { cpAiAppsCache = ((await plugin.apps()) || {}).apps || []; } catch (e) { cpAiAppsCache = []; }
+  }
+  const last = localStorage.getItem("cr_ai_app");
+  const apps = cpAiAppsCache.filter((a) => CP_AI_APPS[a.id]);
+  apps.sort((a, b) => (b.id === last) - (a.id === last));
+  row.replaceChildren();
+  for (const a of apps) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cpw-btn cpw-app-btn" + (a.id === last ? " last" : "");
+    b.textContent = CP_AI_APPS[a.id];
+    b.title = a.share ? "ส่งคำถามไปที่แอปนี้" : "เปิดแอปนี้ — คำถามถูกคัดลอกไว้ กดค้างที่ช่องพิมพ์แล้ววาง";
+    b.addEventListener("click", () => { sfx.click(); cpAppAiSend(a.id); });
+    row.appendChild(b);
+  }
+  const other = document.createElement("button");
+  other.type = "button";
+  other.className = "cpw-btn cpw-app-btn";
+  other.textContent = "📤 แอปอื่น";
+  other.title = "เลือกจากแผงแชร์ของ Android";
+  other.addEventListener("click", () => { sfx.click(); cpAppAiSend(""); });
+  row.appendChild(other);
+  if (!apps.length) {
+    const note = document.createElement("div");
+    note.className = "cpw-app-note";
+    note.textContent = "ไม่พบ DeepSeek / Gemini / ChatGPT ในเครื่อง — กด \"แอปอื่น\" เพื่อเลือกจากแผงแชร์";
+    row.appendChild(note);
+  }
+  row.hidden = false;
+  $("cpWordAppAiBtn").setAttribute("aria-expanded", "true");
+  const chip = cpPopupChip;
+  if (chip) cpPlaceWordPopup(chip); // กล่องสูงขึ้น วางใหม่ให้พ้นขอบจอ
+}
+$("cpWordAppAiBtn").addEventListener("click", () => {
+  sfx.click();
+  if ($("cpWordAppRow").hidden) cpAppRowOpen(); else cpAppRowClose();
+});
+
+// ===== ปุ่ม 📲 ถามแอป AI ในเครื่อง นอกฟองคำศัพท์ (เกมรวมคำศัพท์ / พจนานุกรม) =====
+// crAskAiApp(text, anchor): APK = เมนูลอย #aiAppMenu (อยู่นอกทุก .screen) ใต้ปุ่มที่กด เลือกแอปแล้วส่ง;
+// เว็บ = แผงแชร์ของระบบ (navigator.share) — ปุ่มแสดงเฉพาะเมื่อ cpAppAiAvailable()
+let crAiAppMenuAnchor = null;
+function crAiAppMenuClose() {
+  const m = $("aiAppMenu");
+  if (!m || m.hidden) return false;
+  m.hidden = true;
+  if (crAiAppMenuAnchor) crAiAppMenuAnchor.setAttribute("aria-expanded", "false");
+  crAiAppMenuAnchor = null;
+  return true;
+}
+async function crAiAppSendText(text, id) {
+  crAiAppMenuClose();
+  if (!text) return;
+  if (id) localStorage.setItem("cr_ai_app", id);
+  const plugin = cpAiAppsPlugin();
+  if (plugin) {
+    const app = (cpAiAppsCache || []).find((a) => a.id === id);
+    try { await plugin.send({ text, pkg: app ? app.pkg : "" }); } catch (e) { console.warn("NativeAiApps.send", e); }
+    return;
+  }
+  try { await navigator.share({ text }); } catch (e) { /* ผู้ใช้ปิดแผงแชร์ */ }
+}
+async function crAskAiApp(text, anchor) {
+  if (!text) return;
+  const plugin = cpAiAppsPlugin();
+  if (!plugin) { crAiAppSendText(text, ""); return; }
+  if (crAiAppMenuAnchor === anchor && crAiAppMenuClose()) return; // กดซ้ำ = ปิดเมนู
+  if (!cpAiAppsCache) {
+    try { cpAiAppsCache = ((await plugin.apps()) || {}).apps || []; } catch (e) { cpAiAppsCache = []; }
+  }
+  let m = $("aiAppMenu");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "aiAppMenu";
+    m.className = "ai-app-menu";
+    m.setAttribute("role", "menu");
+    m.hidden = true;
+    document.body.appendChild(m);
+  }
+  crAiAppMenuClose();
+  const last = localStorage.getItem("cr_ai_app");
+  const apps = cpAiAppsCache.filter((a) => CP_AI_APPS[a.id]);
+  apps.sort((a, b) => (b.id === last) - (a.id === last));
+  m.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "ai-app-menu-head";
+  head.textContent = "📲 ถามแอป AI ในเครื่อง";
+  m.appendChild(head);
+  const add = (label, id, cls, title) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ai-app-menu-btn" + cls;
+    b.textContent = label;
+    b.title = title;
+    b.addEventListener("click", () => { sfx.click(); crAiAppSendText(text, id); });
+    m.appendChild(b);
+  };
+  for (const a of apps) {
+    add(CP_AI_APPS[a.id], a.id, a.id === last ? " last" : "",
+      a.share ? "ส่งคำถามไปที่แอปนี้" : "เปิดแอปนี้ — คำถามถูกคัดลอกไว้ กดค้างที่ช่องพิมพ์แล้ววาง");
+  }
+  add("📤 แอปอื่น", "", "", "เลือกจากแผงแชร์ของ Android");
+  if (!apps.length) {
+    const note = document.createElement("div");
+    note.className = "ai-app-menu-note";
+    note.textContent = "ไม่พบ DeepSeek / Gemini / ChatGPT ในเครื่อง — กด \"แอปอื่น\" เพื่อเลือกจากแผงแชร์";
+    m.appendChild(note);
+  }
+  m.hidden = false;
+  crAiAppMenuAnchor = anchor || null;
+  if (anchor) anchor.setAttribute("aria-expanded", "true");
+  // วางใต้ปุ่ม (หรือเหนือปุ่มถ้าล้นจอล่าง) ให้อยู่ในจอทั้งซ้าย-ขวา
+  const pr = m.getBoundingClientRect();
+  const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2, bottom: innerHeight / 2 };
+  const pad = 8;
+  const left = Math.max(pad, Math.min(r.right - pr.width, innerWidth - pr.width - pad));
+  let top = r.bottom + 6;
+  if (top + pr.height > innerHeight - pad) top = r.top - pr.height - 6;
+  m.style.left = `${left}px`;
+  m.style.top = `${Math.max(pad, top)}px`;
+}
+document.addEventListener("pointerdown", (e) => {
+  const m = $("aiAppMenu");
+  if (!m || m.hidden) return;
+  if (m.contains(e.target) || (crAiAppMenuAnchor && crAiAppMenuAnchor.contains(e.target))) return;
+  crAiAppMenuClose();
+}, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") crAiAppMenuClose(); });
+window.addEventListener("scroll", () => crAiAppMenuClose(), true);
+window.addEventListener("resize", () => crAiAppMenuClose());
 
 // ===== ถาม AI ในป๊อปอัปคำศัพท์ (Cloudflare Worker → Gemini Flash) =====
 // URL ของ Worker และ APP_TOKEN เก็บใน localStorage ของเครื่องเท่านั้น — repo เป็นสาธารณะ
@@ -678,10 +883,23 @@ async function askAi(payload) {
 
 // ประโยคที่คำนั้นอยู่: คำแต่ละคำเป็นปุ่มแยกในกล่องเดียวกัน — เก็บเฉพาะอักษรจีน/วรรคตอนจีน
 // (บางโหมดมี pinyin อยู่ในปุ่มคำด้วย)
+// ข้อความจีนของประโยคที่ฟองคำนี้อยู่: ปุ่มคำ (.cp-zh-tok/.pod-word/.reader-word) → ทั้งกล่องที่บรรจุปุ่ม
+// ข้อความทั้งก้อนที่ crOpenTextBubble เปิด (#spkZh, .fb-zh, .vo-sent-zh, #lisZh ฯลฯ) → ตัวข้อความเอง
+// ถ้ายาวพอเป็นประโยค (≥ 5 อักษรหรือมีวรรคตอน) — ห้ามใช้ parent ของมัน เพราะอาจมีข้อความจีนอื่นปนอยู่
+function cpPopupSentenceText() {
+  const chip = cpPopupChip;
+  if (!chip || !chip.closest) return "";
+  const keep = (t) => String(t || "").replace(/[^㐀-鿿　-〿＀-￯]/g, "");
+  if (chip.closest(".cp-zh-tok, .pod-word, .reader-word")) {
+    return chip.parentElement ? keep(chip.parentElement.textContent) : "";
+  }
+  const own = keep(cpPopupWord);
+  const han = (own.match(/[㐀-鿿]/g) || []).length;
+  return han >= 5 || /[　-〿＀-￯]/.test(own) ? own : "";
+}
 function cpPopupSentence() {
-  const box = cpPopupChip && cpPopupChip.parentElement;
-  if (!box) return "";
-  const zh = box.textContent.replace(/[^㐀-鿿　-〿＀-￯]/g, "").slice(0, 150);
+  const zh = cpPopupSentenceText().slice(0, 150);
+  if (!zh) return "";
   // เกมเติมคำก่อนตอบ: ประโยคยังมีช่อง ＿＿ — บอก AI ไม่ให้เดา/เฉลยคำในช่อง
   return /＿/.test(zh) ? zh.replace(/＿+/g, "＿＿") + " (＿＿ คือช่องว่างของแบบฝึกหัดที่ผู้เรียนยังไม่ได้ตอบ ห้ามเดาหรือบอกคำที่หายไป)" : zh;
 }
