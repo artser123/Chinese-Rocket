@@ -435,6 +435,12 @@ $("cards").addEventListener("click", (e) => {
     aiChatOpen();
     return;
   }
+  if (gameMode === "dialogue") {
+    // ถามตอบบทสนทนา — มีหน้าเลือกหมวด/สถานการณ์ของตัวเอง ไม่ใช้หน้าตั้งค่า
+    card.classList.remove("selected");
+    startDialogueGame();
+    return;
+  }
   if (gameMode === "stats") {
     // หน้าสถิติไม่มีหน้าตั้งค่า — เปิดตรงจากหน้าแรก
     card.classList.remove("selected");
@@ -875,6 +881,11 @@ window.__handleAndroidBack = function () {
   const active = document.querySelector(".screen.active");
   if (!active || active === menuEl) return false;
 
+  // ถามตอบบทสนทนา: Back = ปิดฟองคำ → บทสนทนา → รายการสถานการณ์ → รายการหมวด → หน้าแรก
+  if (active.id === "dialogue") {
+    dlgBack();
+    return true;
+  }
   // หน้าสถิติ: Back = กลับหน้าแรกทันที (ไม่ใช่เกม ไม่ต้องถามยืนยัน)
   if (active.id === "stats") {
     quitStats();

@@ -1565,6 +1565,7 @@ button.fill-blank {
   gap: 2px;
 }
 #cpWordPopup .cpw-break[hidden] { display: none; }
+#cpWordPopup .cpw-break-cap { color: #8b95c9; font-size: clamp(11px, 3vw, 12px); }
 #cpWordPopup .cpw-break-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(12px, 3.4vw, 14px); }
 #cpWordPopup .cpw-bzh {
   min-width: 1.2em;
@@ -4272,6 +4273,7 @@ button.fill-blank {
 .card[data-mode="flashcards"]    { --c: 255, 170, 60; }
 .card[data-mode="flashview"]     { --c: 255, 110, 150; }
 .card[data-mode="aichat"]        { --c: 160, 130, 255; }
+.card[data-mode="dialogue"]      { --c: 90, 220, 170; }
 .card[data-mode="stats"]         { --c: 80, 170, 255; }
 .card {
   background:
@@ -4876,8 +4878,9 @@ button.fill-blank {
 #flashcards    { --mc: 255, 170, 60; }
 #flashview     { --mc: 255, 110, 150; }
 #stats         { --mc: 80, 170, 255; }
+#dialogue      { --mc: 90, 220, 170; }
 
-#quiz, #vocaboverview, #sent, #sentQuiz, #speak, #fill, #matching, #listen, #podcast, #reader, #copy, #trace, #dict, #flashcards, #flashview, #stats {
+#quiz, #vocaboverview, #sent, #sentQuiz, #speak, #fill, #matching, #listen, #podcast, #reader, #copy, #trace, #dict, #flashcards, #flashview, #stats, #dialogue {
   background:
     radial-gradient(1.5px 1.5px at 24px 32px, rgba(255, 255, 255, .75), transparent) 0 0 / 220px 260px,
     radial-gradient(1.3px 1.3px at 132px 96px, rgba(207, 224, 255, .6), transparent) 0 0 / 220px 260px,
@@ -6258,3 +6261,158 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
 .st-ms-icon { font-size: 34px; line-height: 1; }
 .st-empty { margin: 4px 0; color: #93a2cc; font-size: 14px; }
 .st-foot { margin: 0; font-size: 12px; color: #7d8bb6; text-align: center; line-height: 1.5; }
+
+
+/* ===================== ถามตอบบทสนทนา (#dialogue, js/20-dialogue.js) =====================
+   หน้าเดียวเลื่อนได้: แถบบนติดหัว (sticky, มีตัวเล่นอยู่ในนั้น) · รายการหมวด/สถานการณ์ หรือฟองแชต */
+#dialogue {
+  justify-content: flex-start;
+  align-items: center;
+  padding: 0 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+#dialogue > * { width: min(760px, 100%); flex-shrink: 0; }
+.dlg-top {
+  position: sticky; top: 0; z-index: 3;
+  margin: 0 -12px; width: calc(min(760px, 100%) + 24px);
+  padding: calc(10px + var(--safe-top)) 12px 10px;
+  background: linear-gradient(180deg, #0c0f2c 82%, rgba(12, 15, 44, .94));
+  border-bottom: 1px solid rgba(var(--mc), .35);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.dlg-head { display: flex; align-items: center; gap: 10px; }
+.dlg-head-text { flex: 1; min-width: 0; }
+.dlg-title {
+  margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 800;
+  font-size: clamp(18px, 5vw, 26px); color: var(--fire-2); line-height: 1.2;
+  text-shadow: 0 2px 0 #5a2a00, 0 0 16px rgba(255, 150, 20, .45);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dlg-sub { color: var(--fg-2, #aab3d8); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dlgPlayTop { display: flex; flex-direction: column; gap: 6px; }
+#dlgPlayTop[hidden] { display: none; }
+.dlg-modes, .dlg-roles, .dlg-toggles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dlg-roles[hidden] { display: none; }
+.dlg-roles-label { color: var(--fg-2, #aab3d8); font-size: 13px; }
+.dlg-mode-btn, .dlg-chip {
+  border: 1px solid rgba(var(--mc), .45); border-radius: 999px;
+  background: rgba(255, 255, 255, .05); color: var(--fg-1, #e8ecff);
+  padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer;
+}
+.dlg-chip { padding: 4px 10px; font-size: 13px; }
+.dlg-chip[hidden] { display: none; }
+.dlg-mode-btn[aria-pressed="true"], .dlg-chip[aria-pressed="true"] {
+  background: rgba(var(--mc), .22); border-color: rgb(var(--mc)); color: #fff;
+  box-shadow: 0 0 10px rgba(var(--mc), .35);
+}
+.dlg-chip[aria-pressed="false"] { opacity: .6; }
+
+.dlg-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 0 calc(24px + var(--safe-bottom)); }
+.dlg-list[hidden] { display: none; }
+.dlg-item {
+  display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
+  border: 1px solid rgba(var(--mc), .4); border-radius: var(--r-cut, 12px);
+  background: linear-gradient(180deg, #1a1f48, #0e1232); color: var(--fg-1, #e8ecff);
+  padding: 12px 14px; font: inherit; cursor: pointer;
+  box-shadow: 0 4px 0 #070a22, inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.dlg-item:active { transform: translateY(2px); box-shadow: 0 2px 0 #070a22; }
+.dlg-item-icon { font-size: 30px; }
+.dlg-item-num {
+  flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(var(--mc), .18); border: 1px solid rgba(var(--mc), .55); font-weight: 700;
+}
+.dlg-scene.done .dlg-item-num { background: rgba(69, 255, 138, .2); border-color: var(--neon-green, #45ff8a); color: var(--neon-green, #45ff8a); }
+.dlg-item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dlg-item-text b { font-weight: 600; }
+.dlg-item-text small { color: var(--fg-2, #aab3d8); font-size: 14px; }
+.dlg-item-count { color: rgb(var(--mc)); font-weight: 700; font-size: 14px; }
+.dlg-item-roles { font-size: 20px; letter-spacing: 2px; }
+.dlg-item-prog { display: flex; gap: 3px; }
+.dlg-prog-mark { font-size: 15px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .18); opacity: .35; filter: grayscale(1); }
+.dlg-prog-mark.ok { opacity: 1; filter: none; border-color: var(--neon-green, #45ff8a); background: rgba(69, 255, 138, .15); }
+
+.dlg-chat { display: flex; flex-direction: column; gap: 14px; padding: 14px 0 20px; }
+.dlg-chat[hidden] { display: none; }
+.dlg-line { display: flex; flex-direction: column; align-items: flex-start; max-width: 88%; }
+.dlg-line.side-B { align-self: flex-end; align-items: flex-end; }
+.dlg-who { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg-2, #aab3d8); margin: 0 4px 4px; }
+.dlg-ava { font-size: 22px; }
+.dlg-bubble {
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 18px 18px 18px 6px;
+  background: linear-gradient(180deg, #232a5e, #151a42);
+  padding: 10px 14px; cursor: pointer; transition: border-color .2s, box-shadow .2s;
+}
+.side-B .dlg-bubble { border-radius: 18px 18px 6px 18px; background: linear-gradient(180deg, #1d4a48, #10302f); }
+.dlg-line.active .dlg-bubble { border-color: rgb(var(--mc)); box-shadow: 0 0 0 2px rgba(var(--mc), .35), 0 0 18px rgba(var(--mc), .35); }
+.dlg-line.pass .dlg-bubble { border-color: var(--neon-green, #45ff8a); }
+.dlg-line.fail .dlg-bubble { border-color: #ff5a5a; }
+.dlg-zh { font-family: "Noto Sans SC", var(--font-ui); font-size: clamp(20px, 5.4vw, 26px); line-height: 1.5; color: #fff; }
+.dlg-py { font-family: var(--font-pinyin); font-size: 15px; color: #ffd98a; margin-top: 2px; }
+.dlg-th { font-size: 15px; color: #c9d3ff; margin-top: 4px; }
+.dlg-chat.no-py .dlg-py, .dlg-chat.no-th .dlg-th { display: none; }
+/* สวมบทบาท: บทของเราที่ยังไม่ได้พูด — ซ่อนจีน/พินอิน ให้เหลือคำแปลไทยเป็นโจทย์ */
+.dlg-line.masked .dlg-zh, .dlg-line.masked .dlg-py { filter: blur(7px); user-select: none; }
+.dlg-line.masked .dlg-th { display: block; color: #fff; font-weight: 600; }
+.dlg-line.mine .dlg-name::after { content: " (คุณ)"; color: rgb(var(--mc)); }
+.dlg-result { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dlg-result[hidden] { display: none; }
+.dlg-result-chars span { font-size: 18px; }
+.dlg-result-chars .ok { color: var(--neon-green, #45ff8a); }
+.dlg-result-chars .hom { text-decoration: underline dotted; }
+.dlg-result-chars .bad { color: #ff6b6b; text-decoration: underline; }
+.dlg-pct { font-weight: 800; padding: 1px 8px; border-radius: 999px; font-size: 13px; }
+.dlg-pct.ok { background: rgba(69, 255, 138, .2); color: var(--neon-green, #45ff8a); }
+.dlg-pct.bad { background: rgba(255, 90, 90, .2); color: #ff8080; }
+
+/* ตัวเล่นอยู่ในแถบบน — ปุ่มเล็ก ให้ฟองแชตเห็นได้เต็มจอ; แถบล่างมีแค่ปุ่มพูดในโหมดพูดตาม/สวมบทบาท */
+.dlg-heard { font-size: 14px; color: #fff; text-align: center; }
+.dlg-heard[hidden] { display: none; }
+.dlg-heard .heard-label { font-size: 12px; color: var(--fg-2, #aab3d8); }
+.dlg-status { font-size: 13px; color: #dfe6ff; min-height: 1.3em; line-height: 1.3; text-align: center; }
+.dlg-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+/* สองข้าง 1fr เท่ากัน → ▶ อยู่กึ่งกลางพอดี แม้ปุ่มออโต้ (ซ้ายสุด) จะกว้างกว่า 🔁 (ขวาสุด) */
+.dlg-ctrl { display: grid; grid-template-columns: 1fr repeat(5, auto) 1fr; align-items: stretch; gap: 6px; }
+.dlg-ctl {
+  min-width: 38px; height: 36px; padding: 0 6px; border-radius: 11px; font-size: 17px; line-height: 1; cursor: pointer;
+  border: 1px solid rgba(var(--mc), .5); background: linear-gradient(180deg, #232a5e, #12163a); color: #fff;
+}
+/* ความเร็วเสียงจีน − 1.0× + */
+.dlg-speed { display: inline-flex; align-items: stretch; height: 32px; border: 1px solid rgba(var(--mc), .45); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .05); }
+.dlg-speed button { border: 0; background: none; color: #fff; font: inherit; font-size: 13px; padding: 0 4px; cursor: pointer; white-space: nowrap; }
+#dlgSpeedDown, #dlgSpeedUp { width: 32px; font-size: 19px; font-weight: 700; line-height: 1; }
+#dlgSpeedLabel.changed { color: rgb(var(--mc)); font-weight: 700; }
+.dlg-speed button:disabled { opacity: .3; cursor: default; }
+#dlgPrevBtn, #dlgNextBtn { font-size: 24px; font-weight: 700; }
+.dlg-play { min-width: 52px; background: linear-gradient(180deg, rgba(var(--mc), .6), rgba(var(--mc), .25)); }
+.dlg-repeat[aria-pressed="false"] { opacity: .55; }
+.dlg-auto { font-family: var(--font-ui); font-size: 14px; font-weight: 600; white-space: nowrap; justify-self: end; }
+#dlgRepeatBtn { justify-self: start; }
+.dlg-repeat[aria-pressed="true"] {
+  opacity: 1; border-color: rgb(var(--mc)); background: linear-gradient(180deg, rgba(var(--mc), .55), rgba(var(--mc), .2));
+  box-shadow: 0 0 0 2px rgba(var(--mc), .35);
+}
+@media (max-width: 420px) {
+  .dlg-ctrl { gap: 4px; }
+  .dlg-ctl { min-width: 34px; padding: 0 4px; }
+  .dlg-play { min-width: 44px; }
+}
+@media (max-width: 350px) { .dlg-auto-text { display: none; } }
+/* ปุ่มพูดสีแดง ติดล่างจอ (เฉพาะโหมดพูดตาม/สวมบทบาท) ให้กดด้วยนิ้วโป้งได้ง่าย */
+.dlg-micbar {
+  position: sticky; bottom: 0; z-index: 3;
+  margin: 0 -12px; padding: 8px 12px calc(10px + var(--safe-bottom));
+  background: linear-gradient(0deg, #0c0f2c 70%, rgba(12, 15, 44, 0));
+  display: flex; justify-content: center;
+}
+#dialogue > .dlg-micbar { width: calc(min(760px, 100%) + 24px); }
+.dlg-micbar[hidden] { display: none; }
+.dlg-mic { flex: 0 1 auto; width: min(420px, 100%); min-width: 0; height: 56px; padding: 0 18px; font-size: 20px; }
+.dlg-mic.ready { box-shadow: 0 0 0 3px rgba(255, 120, 120, .6), 0 0 22px rgba(255, 70, 70, .7); }
+.dlg-chat { padding-bottom: calc(28px + var(--safe-bottom)); }
+.dlg-chat.has-mic { padding-bottom: 12px; }
+/* แถบบน/ล่างเต็มความกว้าง (ต้องชนะ #dialogue > * ที่เจาะจงกว่า) */
+#dialogue > .dlg-top { width: calc(min(760px, 100%) + 24px); }

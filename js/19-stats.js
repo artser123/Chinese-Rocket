@@ -28,7 +28,7 @@ const ST_SCREEN_MODE = {
   game: "meteor", quiz: "vocab", sentQuiz: "sentencequiz", sent: "sentence", fill: "fillblank",
   zombie: "zombie", matching: "matching", bomb: "bomb", dict: "dict", speak: "speak", listen: "listen",
   podcast: "podcast", reader: "reader", copy: "copy", trace: "trace", vocaboverview: "vocaboverview",
-  flashcards: "flashcards", flashview: "flashview",
+  flashcards: "flashcards", flashview: "flashview", dialogue: "dialogue",
 };
 // โหมดเสียง: นับเวลาตามสถานะกำลังเล่นจริง (ตัวแปรเป็น let ของไฟล์อื่น — อ่านตรง ๆ ได้เพราะแชร์ global scope)
 const ST_AUDIO = {

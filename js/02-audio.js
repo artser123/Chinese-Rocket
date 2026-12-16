@@ -422,7 +422,13 @@ const vexAvailable = () => !!window.CR_OFFLINE_APP ||
     new URLSearchParams(location.search).get("vexPreview") === "1");
 function vexLoad() {
   if (!vexAvailable() || window.VOCAB_EXAMPLES) return;
+  // การตัดคำที่แก้แล้วของประโยคการ์ด — async = false ให้รันก่อน vocab_examples.js (ไม่มีไฟล์ก็ใช้แบบเดิม)
+  const tokens = document.createElement("script");
+  tokens.src = "data/zh_tokens_ex.js";
+  tokens.async = false;
+  document.head.appendChild(tokens);
   const script = document.createElement("script");
+  script.async = false;
   script.src = "data/vocab_examples.js";
   script.onload = () => {
     vexSentSet = null;
@@ -443,6 +449,9 @@ function vexExamples(zh) {
 // ระดับ = ระดับต่ำสุดของคำที่ประโยคนั้นเป็นตัวอย่าง • ตัดคำแบบ greedy จากคลังคำ VOCAB (ยาวสุด 4 ตัว)
 // เพื่อให้เกมเรียงประโยค/เติมคำมี tokens เหมือนประโยคปกติ (ตัดเครื่องหมายวรรคตอนทิ้ง)
 function vexSegment(zh, dict) {
+  return zhFixedTokens(zh) || vexSegmentGreedy(zh, dict);
+}
+function vexSegmentGreedy(zh, dict) {
   const out = [];
   const runs = zh.match(/[㐀-鿿]+|[0-9A-Za-z.%]+/g) || [];
   for (const run of runs) {

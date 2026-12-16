@@ -1131,6 +1131,7 @@ MODE_TITLES.podcast = "🎙️ ฟังพอดแคสต์จีน";
 MODE_TITLES.vocaboverview = "📑 เกมรวมคำศัพท์";
 MODE_TITLES.flashcards = "🎴 เกมทายแฟลชการ์ด";
 MODE_TITLES.flashview = "🎞️ เกมดูแฟลชการ์ด";
+MODE_TITLES.dialogue = "💬 ถามตอบบทสนทนา";
 const bestKey = () => gameMode === "bomb"
   ? bombBestKey(selectedLevel, difficulty)
   : gameMode === "matching"

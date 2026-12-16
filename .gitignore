@@ -93,6 +93,7 @@ mixamo/
 
 # Private example sentences from the Mookmpp HSK 3.0 cards (personal use only; APK-only)
 data/vocab_examples.js
+data/zh_tokens_ex.js
 audio/ex/
 
 # แอปแว่น: ไฟล์ที่ prepare_assets.py / Gradle สร้าง

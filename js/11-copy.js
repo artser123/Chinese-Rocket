@@ -155,6 +155,7 @@ function cpRenderSentence(s) {
 // ดัชนีคำศัพท์ (สร้างครั้งเดียว): คำย่อ -> { py, th }
 // รองรับรูปแบบหลายรูปในช่องเดียวอย่าง "爸爸｜爸" โดยจับคู่พินอินที่คั่นด้วย ｜ ให้ตรงกันด้วย
 let cpWordIdx = null;
+function cpResetWordIndex() { cpWordIdx = null; cpCharIdx = null; } // เรียกเมื่อโหลดคลังคำเพิ่ม (พอดแคสต์)
 function cpWordIndex() {
   if (cpWordIdx) return cpWordIdx;
   cpWordIdx = new Map();
@@ -180,8 +181,9 @@ function cpWordIndex() {
       });
     }
   }
-  if (typeof VOCAB_READING !== "undefined") {
-    for (const w of VOCAB_READING) {
+  for (const extra of [typeof VOCAB_READING !== "undefined" ? VOCAB_READING : [],
+    typeof VOCAB_COMPOUND !== "undefined" ? VOCAB_COMPOUND : [], window.VOCAB_COMPOUND_POD || []]) {
+    for (const w of extra) {
       const variants = w[0].split(/[｜|]/).map((v) => v.trim());
       const pys = (w[1] || "").split(/[｜|]/).map((v) => v.trim());
       const th = (w[2] || "").trim();
@@ -239,6 +241,35 @@ function cpSegment(simp) {
   return parts;
 }
 
+// ความหมายของแต่ละส่วนในคำที่มีคำแปลแล้ว: คำ 4 ตัวที่เป็นคำรู้จัก 2+2 (智能/手机) แยกเป็นคำ นอกนั้นแยกทีละตัวอักษร
+// ตัวที่มีหลายเสียงอ่านเลือกเสียงที่ปรากฏในพินอินของคำนั้น (长大 = zhǎng ไม่ใช่ cháng)
+let cpCharIdx = null;
+function cpWordParts(simp, wordPy) {
+  const chars = [...simp];
+  if (chars.length < 2 || chars.length > 6 || !chars.every((c) => /[㐀-鿿]/.test(c))) return [];
+  const idx = cpWordIndex();
+  if (chars.length === 4) {
+    const halves = [simp.slice(0, 2), simp.slice(2)];
+    if (halves.every((h) => idx.has(h) && idx.get(h).th)) return halves.map((h) => ({ zh: h, ...idx.get(h) }));
+  }
+  if (!cpCharIdx) {
+    cpCharIdx = new Map();
+    for (const w of [...Object.values(VOCAB).flat(), ...(typeof VOCAB_READING !== "undefined" ? VOCAB_READING : []),
+      ...(typeof VOCAB_COMPOUND !== "undefined" ? VOCAB_COMPOUND : []), ...(window.VOCAB_COMPOUND_POD || [])]) {
+      const zh = String(w[0]).trim();
+      if ([...zh].length !== 1 || !w[2]) continue;
+      if (!cpCharIdx.has(zh)) cpCharIdx.set(zh, []);
+      cpCharIdx.get(zh).push({ zh, py: String(w[1] || "").trim(), th: String(w[2]).trim() });
+    }
+  }
+  const full = String(wordPy || "").toLowerCase().replace(/[\s'’]/g, "");
+  return chars.map((c) => {
+    const reads = cpCharIdx.get(c) || [];
+    return reads.find((r) => r.py && full.includes(r.py.toLowerCase())) || reads[0] ||
+      { zh: c, py: dictPinyinIndex().charPy.get(c) || "", th: "" };
+  });
+}
+
 function cpShowWordPopup(word, chip) {
   const info = cpLookupWord(word);
   $("cpWordTitle").textContent = word;
@@ -247,8 +278,15 @@ function cpShowWordPopup(word, chip) {
   $("cpWordPos").textContent = info.pos ? `🔖 ${info.pos}` : "";
   const brk = $("cpWordBreak");
   brk.replaceChildren();
-  if (!info.th) {
-    for (const p of cpSegment(info.simp)) {
+  const parts = info.th ? cpWordParts(info.simp, info.py) : cpSegment(info.simp);
+  if (parts.some((p) => p.th)) {
+    if (info.th) {
+      const cap = document.createElement("div");
+      cap.className = "cpw-break-cap";
+      cap.textContent = "ความหมายแต่ละส่วน";
+      brk.appendChild(cap);
+    }
+    for (const p of parts) {
       const row = document.createElement("div");
       row.className = "cpw-break-row";
       const a = document.createElement("span"); a.className = "cpw-bzh"; a.lang = "zh"; a.textContent = p.zh;

@@ -127,6 +127,8 @@ function readerBuildWordTrie() {
   if (typeof VOCAB === "undefined" || !VOCAB) return root;
   const levels = Object.values(VOCAB);
   if (typeof VOCAB_READING !== "undefined") levels.push(VOCAB_READING);
+  // คำประสมที่คลังไม่มี — เฉพาะคำที่รวมได้เสมอ (w[3] = 1) เพราะที่นี่จับคู่คำยาวสุดโดยไม่ดูบริบท
+  if (typeof VOCAB_COMPOUND !== "undefined") levels.push(VOCAB_COMPOUND.filter((w) => w[3]));
   for (const level of levels) {
     for (const row of level || []) {
       if (!Array.isArray(row) || !row[0]) continue;
@@ -142,6 +144,13 @@ function readerBuildWordTrie() {
     }
   }
   return root;
+}
+
+// จุดที่จับคู่คำยาวสุดตัดผิดบ่อย: 不知|道 → 不|知道, 要不|要 → 要|不|要, 有时|间 → 有|时间, 一|个人 → 一|个|人
+const READER_BAD_NEXT = { "不知": "道", "要不": "要", "有时": "间" };
+function readerBadCut(word, next, prev) {
+  if (next && READER_BAD_NEXT[word] === next.text) return true;
+  return word === "个人" && !!prev && /^[一每两几]$/.test(prev.text);
 }
 
 function readerTokenizeChars(chars) {
@@ -162,7 +171,7 @@ function readerTokenizeChars(chars) {
       const char = chars[cursor].text;
       if (!/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(char) || !node[char]) break;
       node = node[char];
-      if (node.$) {
+      if (node.$ && !readerBadCut(node.$.text, chars[cursor + 1], result[result.length - 1])) {
         best = node.$;
         bestEnd = cursor + 1;
       }
@@ -1543,6 +1552,7 @@ window.crNativeMediaAction = function crNativeMediaAction(action) {
       if (name === "nexttrack") { readerGoToAdjacentStory(1); return; }
       if (name === "previoustrack") { readerGoToAdjacentStory(-1); return; }
     }
+    if (typeof dlg !== "undefined" && dlg) { dlgMediaAction(name); return; }
     if (typeof fv !== "undefined" && fv) {
       if (name === "play") { if (!fv.playing) fvResume(); return; }
       if (name === "pause" || name === "stop") { fvPause(); return; }

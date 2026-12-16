@@ -86,10 +86,81 @@ function podIsBusy() {
 const podCard = document.querySelector('.card[data-mode="podcast"]');
 if (podCard) podCard.hidden = !window.CR_OFFLINE_APP && !POD_LOCAL_PREVIEW;
 
+// การตัดคำที่แก้แล้วของพอดแคสต์ (data/podcast_tokens.js จาก tools/fix_segmentation.py): เก็บเป็นความยาวของแต่ละชิ้น
+// ต่อย่อหน้า แล้วรวม/แบ่งแถว tk ใหม่ตอนโหลด พร้อมรวมเวลาไฮไลต์ (ไฟล์ข้อมูลพอดแคสต์ไม่ถูกแก้)
+let podTokensPromise = null;
+function podLoadTokens() {
+  if (!podTokensPromise) {
+    podTokensPromise = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "data/podcast_tokens.js";
+      script.onload = () => {
+        if (typeof cpResetWordIndex === "function") cpResetWordIndex(); // คำเฉพาะพอดแคสต์เพิ่มเข้าดัชนีบับเบิ้ล
+        resolve(true);
+      };
+      script.onerror = () => resolve(false); // ไม่มีไฟล์ = ใช้การตัดคำเดิม
+      document.head.appendChild(script);
+    });
+  }
+  return podTokensPromise;
+}
+async function podFixTokens(set, list) {
+  await podLoadTokens();
+  const fixes = window.PODCAST_TOKENS && window.PODCAST_TOKENS[set];
+  if (fixes) {
+    for (const ep of list) {
+      const own = fixes[String(ep.id || ep.n)];
+      for (const i in own || {}) {
+        const para = ep.paras[i];
+        if (para) para.tk = podRetoken(para.tk || [], own[i]);
+      }
+    }
+  }
+  return list;
+}
+function podRetoken(rows, code) {
+  const lens = [...code].map((c) => parseInt(c, 36));
+  const total = rows.reduce((n, r) => n + (r[0] || "").length, 0);
+  if (lens.reduce((n, l) => n + l, 0) !== total) return rows; // ข้อมูลถูกสร้างใหม่ ไม่ตรงกับไฟล์แก้
+  const text = rows.map((r) => r[0] || "").join("");
+  const spans = [];
+  let at = 0;
+  for (const r of rows) {
+    const len = (r[0] || "").length;
+    if (len) spans.push({ a: at, b: at + len, r });
+    at += len;
+  }
+  const out = [];
+  let k = 0, a = 0;
+  for (const len of lens) {
+    const b = a + len;
+    while (spans[k].b <= a) k++;
+    const parts = [];
+    for (let j = k; j < spans.length && spans[j].a < b; j++) parts.push(spans[j]);
+    if (parts.length === 1 && parts[0].a === a && parts[0].b === b) {
+      out.push(parts[0].r);
+    } else {
+      // เวลา ณ ตัวอักษรที่ตัดกลางชิ้นเดิม = เฉลี่ยตามจำนวนตัวอักษร
+      const time = (s, x) => (Number.isFinite(s.r[2]) && Number.isFinite(s.r[3])
+        ? +(s.r[2] + (s.r[3] - s.r[2]) * (x - s.a) / (s.b - s.a)).toFixed(3) : null);
+      const timed = parts.filter((s) => Number.isFinite(s.r[2]) && Number.isFinite(s.r[3]));
+      const word = text.slice(a, b);
+      const whole = parts.every((s) => s.a >= a && s.b <= b);
+      const py = /[\u3400-\u9fff]/.test(word)
+        ? (whole ? parts.map((s) => s.r[1] || "").join("") : cpLookupWord(word).py) : "";
+      out.push([word, py,
+        timed.length ? time(timed[0], Math.max(a, timed[0].a)) : null,
+        timed.length ? time(timed[timed.length - 1], Math.min(b, timed[timed.length - 1].b)) : null]);
+    }
+    a = b;
+  }
+  return out;
+}
+
 function podLoadData() {
+  if (podDataPromise) return podDataPromise;
   if (Array.isArray(window.PODCASTS)) return Promise.resolve(window.PODCASTS);
   if (!window.CR_OFFLINE_APP && !POD_LOCAL_PREVIEW) return Promise.reject(new Error("Podcast is only available in the offline app"));
-  if (podDataPromise) return podDataPromise;
   podDataPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "data/podcasts.js";
@@ -121,18 +192,18 @@ function podLoadData() {
     };
     script.onerror = () => reject(new Error("Podcast data could not be loaded"));
     document.head.appendChild(script);
-  });
+  }).then((list) => podFixTokens("maomi", list));
   return podDataPromise;
 }
 
 // The HSK article dataset (data/podcasts_hsk.js) is loaded on demand the same
 // lazy way: the web build never ships it, the APK/preview loads it locally.
 function podLoadHskData() {
+  if (podHskDataPromise) return podHskDataPromise;
   if (Array.isArray(window.PODCASTS_HSK)) return Promise.resolve(window.PODCASTS_HSK);
   if (!window.CR_OFFLINE_APP && !POD_LOCAL_PREVIEW) {
     return Promise.reject(new Error("HSK articles are only available in the offline app"));
   }
-  if (podHskDataPromise) return podHskDataPromise;
   podHskDataPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "data/podcasts_hsk.js";
@@ -145,16 +216,16 @@ function podLoadHskData() {
     };
     script.onerror = () => reject(new Error("HSK podcast data could not be loaded"));
     document.head.appendChild(script);
-  });
+  }).then((list) => podFixTokens("hsk", list));
   return podHskDataPromise;
 }
 
 function podLoadSpecializedData() {
+  if (podSpecializedDataPromise) return podSpecializedDataPromise;
   if (Array.isArray(window.PODCASTS_SPECIALIZED)) return Promise.resolve(window.PODCASTS_SPECIALIZED);
   if (!window.CR_OFFLINE_APP && !POD_LOCAL_PREVIEW) {
     return Promise.reject(new Error("Specialized articles are only available in the offline app"));
   }
-  if (podSpecializedDataPromise) return podSpecializedDataPromise;
   podSpecializedDataPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "data/podcasts_specialized.js";
@@ -163,7 +234,7 @@ function podLoadSpecializedData() {
       : reject(new Error("Specialized podcast data is unavailable"));
     script.onerror = () => reject(new Error("Specialized podcast data could not be loaded"));
     document.head.appendChild(script);
-  });
+  }).then((list) => podFixTokens("special", list));
   return podSpecializedDataPromise;
 }
 

@@ -77,6 +77,33 @@ if (SENT_OK && typeof SENTENCES_HSK69 !== "undefined") {
   }
 }
 
+// การตัดคำที่แก้แล้วต่อประโยค (data/zh_words.js, สร้างโดย tools/fix_segmentation.py):
+// tokens เดิมมาจากการจับคู่คำยาวสุดกับคลังคำ จึงหั่นคำที่คลังไม่มี (上海 → 上/海) หรือตัดคร่อมคำ (不知/道)
+// ZH_TOKENS_EX = ประโยคจากการ์ด HSK 3.0 (ส่วนตัว โหลดพร้อม vocab_examples.js)
+function zhFixedTokens(zh) {
+  const own = (o) => (o && Object.prototype.hasOwnProperty.call(o, zh) ? o[zh].split("|") : null);
+  return own(typeof ZH_TOKENS !== "undefined" ? ZH_TOKENS : null) || own(window.ZH_TOKENS_EX);
+}
+for (const set of [
+  typeof SENTENCES !== "undefined" ? SENTENCES : null,
+  typeof SENTENCES_IT !== "undefined" ? SENTENCES_IT : null,
+  typeof SENTENCES_HOTEL !== "undefined" ? SENTENCES_HOTEL : null,
+  typeof SENTENCES_FACTORY !== "undefined" ? SENTENCES_FACTORY : null,
+  typeof SENTENCES_TRADE !== "undefined" ? SENTENCES_TRADE : null,
+  typeof SENTENCES_OFFICE !== "undefined" ? SENTENCES_OFFICE : null,
+  typeof SENTENCES_FOOD !== "undefined" ? SENTENCES_FOOD : null,
+  typeof SENTENCES_MEDIA !== "undefined" ? SENTENCES_MEDIA : null,
+  typeof SENTENCES_BUSINESS !== "undefined" ? SENTENCES_BUSINESS : null,
+  typeof SENTENCES_PHONE !== "undefined" ? SENTENCES_PHONE : null,
+  typeof SENTENCES_GYM !== "undefined" ? SENTENCES_GYM : null,
+  typeof SENTENCES_CAR !== "undefined" ? SENTENCES_CAR : null,
+]) {
+  for (const s of set ? (Array.isArray(set) ? set : Object.values(set).flat()) : []) {
+    const fixed = zhFixedTokens(s[0]);
+    if (fixed) s[4] = fixed;
+  }
+}
+
 // merge คำศัพท์ HSK 3.0 ที่มีในการ์ดคำศัพท์แต่ไม่มีใน vocab.js (data/vocab_added.js) —
 // ข้ามคำที่มีอยู่แล้ว เผื่อ vocab.js ถูกสร้างใหม่แล้วมีคำนั้นเข้ามา
 if (typeof VOCAB !== "undefined" && typeof VOCAB_ADDED !== "undefined") {
@@ -110,7 +137,11 @@ const IT_SUB_MAP = {
   software: "常用软件",
   trouble: "故障与问题",
   repair: "维修与工具",
-  network: "网络与运维"
+  network: "网络与运维",
+  server: "服务器与机房",
+  cloud: "云计算",
+  security: "网络安全",
+  brand: "云厂商与品牌"
 };
 
 const HOTEL_SUB_MAP = {
@@ -243,13 +274,17 @@ const CATEGORIES = {
     badge: "💻 IT & Computer",
     levelLabel: "หมวดย่อยไอที",
     levels: [
-      { id: "all", label: "🌐 ทั้งหมด (293 คำ)" },
+      { id: "all", label: "🌐 ทั้งหมด (417 คำ)" },
       { id: "hardware", label: "🖥️ ฮาร์ดแวร์ (66 คำ)" },
       { id: "system", label: "💿 ลง Windows (59 คำ)" },
       { id: "software", label: "🪟 ซอฟต์แวร์ใช้งานบ่อย (25 คำ)" },
       { id: "trouble", label: "⚠️ อาการเสีย (47 คำ)" },
       { id: "repair", label: "🔧 ซ่อม & เครื่องมือ (47 คำ)" },
-      { id: "network", label: "🌐 เครือข่าย (49 คำ)" }
+      { id: "network", label: "🌐 เครือข่าย (49 คำ)" },
+      { id: "server", label: "🗄️ ห้องเซิร์ฟเวอร์ (40 คำ)" },
+      { id: "cloud", label: "☁️ ระบบคลาวด์ (40 คำ)" },
+      { id: "security", label: "🛡️ ความปลอดภัยเครือข่าย (20 คำ)" },
+      { id: "brand", label: "🏢 แบรนด์คลาวด์ & ไอที (24 ชื่อ)" }
     ],
     defaultLevel: "all",
     getVocabPool: (level) => {
