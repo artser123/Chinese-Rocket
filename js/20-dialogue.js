@@ -28,6 +28,7 @@ let dlgDict = null;       // ชุดคำศัพท์สำหรับต
 let dlgShowPy = localStorage.getItem("cr_dlg_py") !== "off";
 let dlgShowTh = localStorage.getItem("cr_dlg_th") !== "off";
 let dlgThVoice = localStorage.getItem("cr_dlg_thvoice") !== "off";
+let dlgFolded = localStorage.getItem("cr_dlg_fold") === "on"; // ยุบเมนูด้านบนไว้
 let dlgRepeat = localStorage.getItem("cr_dlg_repeat") === "on";
 let dlgAutoNext = !dlgRepeat && localStorage.getItem("cr_dlg_auto_next") === "on";
 // ความเร็วเสียงจีน (เสียงไทยเล่นปกติเสมอ) สำหรับฝึก shadowing
@@ -90,8 +91,26 @@ function dlgSetView(view) {
   $("dlgScenes").hidden = view !== "scenes";
   $("dlgChat").hidden = view !== "chat";
   $("dlgPlayTop").hidden = view !== "chat";
+  $("dlgQuitBtn").hidden = view === "chat"; // หน้าอ่านมีแค่ ⬅️ (✖️ อยู่ชิดปุ่มยุบเมนู กดพลาดง่าย)
   dlgSyncMicBar();
+  dlgApplyFold();
   $("dialogue").scrollTop = 0;
+}
+
+// ยุบ/ขยายเมนูด้านบน (เหลือแค่ตัวเล่น) — มีผลเฉพาะหน้าอ่านบทสนทนา หน้ารายการยังเห็นหัวข้อเสมอ
+function dlgApplyFold() {
+  const on = dlgFolded && !!dlg && dlg.view === "chat";
+  $("dialogue").querySelector(".dlg-top").classList.toggle("folded", on);
+  const b = $("dlgFoldBtn");
+  b.setAttribute("aria-expanded", String(!on));
+  b.title = on ? "ขยายเมนู" : "ยุบเมนู";
+  b.setAttribute("aria-label", b.title);
+  b.firstElementChild.textContent = on ? "▼" : "▲";
+}
+function dlgSetFold(on) {
+  dlgFolded = on;
+  localStorage.setItem("cr_dlg_fold", on ? "on" : "off");
+  dlgApplyFold();
 }
 
 function dlgShowGroups() {
@@ -152,6 +171,7 @@ function dlgShowScenes(g) {
 }
 
 function dlgOpenScene(s) {
+  if (!crPackRequire("dialogue")) return; // APK: เสียงบทสนทนาเป็นแพ็กเสริม
   dlgStop();
   dlg.s = s;
   dlg.i = -1;
@@ -159,7 +179,11 @@ function dlgOpenScene(s) {
   dlg.passed = new Set();
   dlgSetView("chat");
   $("dlgTitle").textContent = s.th;
-  $("dlgSub").textContent = s.zh;
+  // ใต้ชื่อเรื่อง: หมวดที่อยู่ + ลำดับบท (ขึ้นก่อน จึงไม่ถูกตัดบนจอแคบ) แล้วตามด้วยชื่อจีน
+  const cat = document.createElement("span");
+  cat.className = "dlg-cat";
+  cat.textContent = `${dlg.g.icon} ${dlg.g.th} · ${dlg.g.sc.indexOf(s) + 1}/${dlg.g.sc.length}`;
+  $("dlgSub").replaceChildren(cat, s.zh);
   dlgRenderChat();
   dlgApplyMode(false);
   dlgPlay(); // เข้าบทแล้วเล่นเองเลย (อ่านชื่อเรื่องก่อน)
@@ -257,6 +281,7 @@ function dlgSyncMicBar() {
   const on = !!dlg && dlg.view === "chat" && dlgMode !== "listen";
   $("dlgMicBar").hidden = !on;
   $("dlgChat").classList.toggle("has-mic", on);
+  $("dialogue").querySelector(".dlg-top").classList.toggle("speak", on);
 }
 
 function dlgClearMarks() {
@@ -304,9 +329,68 @@ function dlgPlayItems(items, onDone) {
     // อ่านค่าตอนเริ่มเล่นแต่ละไฟล์ ปรับความเร็วกลางทางจึงมีผลกับประโยคถัดไปด้วย
     if (it.zh) Object.defineProperty(it, "playbackRate", { get: () => dlgSpeed });
   }
-  lisPlayMediaItems(items, onDone || (() => {}), null, () => !!dlg);
+  lisPlayMediaItems(items, onDone || (() => {}), (f) => dlgKarFallback(f), () => !!dlg);
 }
-function dlgStopAudio() { lisStopMedia(); stopSpeech(); }
+function dlgStopAudio() { dlgKarStop(); lisStopMedia(); stopSpeech(); }
+
+/* ---------- ตัววิ่งไฮไลต์คำจีน ----------
+   เวลาเริ่มของแต่ละตัวอักษรอยู่ใน data/dlg_timing.js (window.DLG_TIME, วัดจากไฟล์เสียงจริง) อ่าน currentTime ของ <audio>
+   ทุก 40 ms จึงตรงแม้ปรับความเร็ว; ประโยคที่ไม่มีเวลา = เฉลี่ยตามจำนวนตัวอักษร; เสียงสำรอง (TTS) ใช้ onProgress */
+let dlgKar = null; // {i, url, toks, starts: วินาทีที่เริ่มของแต่ละคำ | null, weights, on, timer}
+const DLG_HAN = /[\u3400-\u9fff]/g;
+function dlgKarStart(i) {
+  dlgKarStop();
+  const box = document.querySelector(`#dlgChat .dlg-line[data-i="${i}"] .dlg-zh`);
+  if (!box) return;
+  const toks = [...box.querySelectorAll(".cp-zh-tok")];
+  if (!toks.length) return;
+  const weights = toks.map((t) => (t.textContent.match(DLG_HAN) || []).length || 1);
+  const code = ((window.DLG_TIME || {})[dlg.s.id] || [])[i] || "";
+  const total = weights.reduce((a, b) => a + b, 0);
+  let starts = null;
+  if (code && code.length === total * 2) {
+    let at = 0;
+    starts = weights.map((w) => { const t = parseInt(code.substr(at * 2, 2), 36) / 100; at += w; return t; });
+  }
+  dlgKar = { i, url: dlgClipUrl("zh", dlg.s, i), toks, starts, weights, total, on: -1, timer: 0 };
+  dlgKar.timer = setInterval(dlgKarTick, 40); // ไม่ใช้ requestAnimationFrame: หยุดเดินเมื่อหน้าต่างถูกบัง
+}
+function dlgKarStop() {
+  if (!dlgKar) return;
+  clearInterval(dlgKar.timer);
+  dlgKarMark(-1);
+  dlgKar = null;
+}
+function dlgKarMark(k) {
+  if (!dlgKar || dlgKar.on === k) return;
+  const cls = "sq-karaoke-active";
+  if (dlgKar.on >= 0) dlgKar.toks[dlgKar.on].classList.remove(cls);
+  if (k >= 0) dlgKar.toks[k].classList.add(cls);
+  dlgKar.on = k;
+}
+function dlgKarAt(f) { // f = สัดส่วนของประโยค 0..1 → คำที่เท่าไร
+  let p = f * dlgKar.total, k = 0;
+  while (k < dlgKar.weights.length - 1 && p >= dlgKar.weights[k]) p -= dlgKar.weights[k++];
+  return k;
+}
+function dlgKarTick() {
+  if (!dlgKar) return;
+  const a = lisMediaAudio;
+  if ((a.getAttribute("src") || "").endsWith(dlgKar.url)) {
+    dlgKar.seen = true;
+    if (a.ended) { dlgKarStop(); return; }
+    const t = a.currentTime;
+    if (dlgKar.starts) {
+      let k = -1;
+      while (k < dlgKar.starts.length - 1 && t + 0.04 >= dlgKar.starts[k + 1]) k++;
+      dlgKarMark(k);
+    } else if (a.duration > 0) dlgKarMark(dlgKarAt(Math.min(0.999, Math.max(0, (t - 0.05) / Math.max(0.1, a.duration - 0.15)))));
+  } else if (dlgKar.seen && a.getAttribute("src")) { dlgKarStop(); return; } // เปลี่ยนไปเล่นไฟล์อื่นแล้ว (เสียงไทย)
+}
+function dlgKarFallback(f) { // lisPlayMediaItems ส่งมาเฉพาะช่วงเสียงจีน; ใช้เมื่อเสียงไม่ได้ออกจาก <audio>
+  if (!dlgKar || (lisMediaAudio.getAttribute("src") || "").endsWith(dlgKar.url)) return;
+  if (f >= 1) dlgKarStop(); else dlgKarMark(dlgKarAt(f));
+}
 function dlgSetSpeed(v) {
   dlgSpeed = dlgClampSpeed(v);
   localStorage.setItem("cr_dlg_speed", String(dlgSpeed));
@@ -321,6 +405,7 @@ function dlgPlayLine(i, withTh, onDone) {
   const s = dlg.s, ln = s.lines[i];
   const items = [{ zh: true, url: dlgClipUrl("zh", s, i), tts: [ln[1], "zh-CN"] }];
   if (withTh) items.push({ url: dlgClipUrl("th", s, i), tts: [ln[3], "th-TH"] });
+  dlgKarStart(i);
   dlgPlayItems(items, onDone);
 }
 
@@ -559,11 +644,11 @@ function dlgSceneStep(delta) {
 
 // ฟองคำศัพท์เปิด: หยุดไว้ แล้วกลับมาเล่นต่อเมื่อปิด (ใช้กลไกเดียวกับพอดแคสต์/บทอ่าน)
 function dlgPauseForPopup() { /* hold จัดการผ่าน crPopupHoldRegister ด้านล่าง */ }
-function dlgPopupHold() {
+function dlgPopupHold(status = "หยุดไว้ระหว่างดูความหมายคำ") {
   if (!dlg || !dlg.playing) return null;
   const i = dlg.i, waiting = dlg.wait, intro = dlg.intro;
   dlgStop();
-  dlgSetStatus("หยุดไว้ระหว่างดูความหมายคำ");
+  dlgSetStatus(status);
   return () => {
     if (!dlg || !dlg.s || dlg.view !== "chat") return;
     dlgSetPlaying(true);
@@ -844,11 +929,17 @@ function quitDialogueGame() {
   switchScreen(menuEl);
 }
 
-// Back (ปุ่ม ⬅️ และ Android): บทสนทนา → รายการสถานการณ์ → รายการหมวด → หน้าแรก
+// Back (ปุ่ม ⬅️ และ Android): บทสนทนา (ถามยืนยันก่อน) → รายการสถานการณ์ → รายการหมวด → หน้าแรก
 function dlgBack() {
   if (!dlg) return;
+  if (backConfirmState) { backConfirmClose(false); return; }
+  if (!$("voStrokePopup").hidden) { voCloseStrokes(); return; }
   if (!$("cpWordPopup").hidden) { cpHideWordPopup(); return; }
-  if (dlg.view === "chat") { dlgShowScenes(dlg.g); return; }
+  if (dlg.view === "chat") {
+    backConfirmOpen($("dialogue"), () => { if (dlg) dlgShowScenes(dlg.g); },
+      { title: "คุณต้องการออกจากบท\u2060สนทนา...", stay: true });
+    return;
+  }
   if (dlg.view === "scenes") { dlgShowGroups(); return; }
   quitDialogueGame();
 }
@@ -865,6 +956,7 @@ $("dlgNextBtn").addEventListener("click", () => { sfx.click(); dlgStep(1); });
 $("dlgScPrevBtn").addEventListener("click", () => { sfx.click(); dlgSceneStep(-1); });
 $("dlgScNextBtn").addEventListener("click", () => { sfx.click(); dlgSceneStep(1); });
 $("dlgRepeatBtn").addEventListener("click", () => { sfx.click(); dlgSetRepeat(!dlgRepeat); });
+$("dlgFoldBtn").addEventListener("click", () => { sfx.click(); dlgSetFold(!dlgFolded); });
 $("dlgAutoBtn").addEventListener("click", () => { sfx.click(); dlgSetAutoNext(!dlgAutoNext); });
 $("dlgSpeedDown").addEventListener("click", () => { sfx.click(); dlgSetSpeed(dlgSpeed - DLG_SPEED_STEP); });
 $("dlgSpeedUp").addEventListener("click", () => { sfx.click(); dlgSetSpeed(dlgSpeed + DLG_SPEED_STEP); });

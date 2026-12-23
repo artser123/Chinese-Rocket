@@ -69,25 +69,34 @@ function crSetNativeBackgroundAudio(active) {
   crNativeBgInit = true;
   crNativeBgWanted = want;
   if (!want) {
-    crNativeBgRunning = false;
     crNativeBgRetries = 0;
+    // Paused from the headset / lock screen: keep the service up, otherwise the next
+    // "play" could not bring it back and the phone would sleep after one clip. The
+    // native side drops the wake lock while paused, so this costs no battery.
+    // crNativeBackgroundRetry() stops it when the app is visible again.
+    if (document.hidden && crNativeBgRunning) return;
+    crNativeBgRunning = false;
     crNativeBackgroundCall(false);
     return;
   }
   if (crNativeBgRunning) return;  // already up → leave it alone
-  if (document.hidden) {
-    // Starting it now would throw on Android 12+; the retry happens as soon
-    // as the app becomes visible again.
-    return;
-  }
+  // Also tried while hidden (paused in the app, screen off, then "play" on the headset):
+  // Android 12+ allows the start for a few seconds after a media button. When it is
+  // refused the native side answers running: false and we retry once visible.
   crNativeBgRunning = true;
   crNativeBackgroundCall(true);
 }
 
-// Retry a deferred service start once the app is in the foreground again.
+// Back in the foreground: retry a refused start, or stop a service kept up during a pause.
 function crNativeBackgroundRetry() {
-  if (!crNativeBgWanted || crNativeBgRunning) return;
   if (document.hidden) return;
+  if (!crNativeBgWanted) {
+    if (!crNativeBgRunning) return;
+    crNativeBgRunning = false;
+    crNativeBackgroundCall(false);
+    return;
+  }
+  if (crNativeBgRunning) return;
   crNativeBgRunning = true;
   crNativeBackgroundCall(true);
 }

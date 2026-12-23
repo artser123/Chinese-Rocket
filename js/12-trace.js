@@ -772,7 +772,8 @@ updateCategoryDropdownUI();
 
 // ยืนยันก่อนออกจากเกมเมื่อกดปุ่ม Back ของ Android (#backConfirm) — กดพลาดจะได้ไม่เสียเกม.
 // เกมที่พักได้จะถูกพักไว้ระหว่างเปิดหน้าต่าง แล้วเล่นต่อเมื่อกด "ยกเลิก" (หรือกด Back ซ้ำ)
-let backConfirmState = null; // { quit, resume }
+let backConfirmState = null; // { quit, resume, stay }
+const BACK_CONFIRM_TITLE = $("backConfirmTitle").firstChild.textContent;
 
 // พักเกมของจอที่เปิดอยู่ (ถ้ายังไม่ได้พัก) แล้วคืนฟังก์ชันสำหรับเล่นต่อ — null = ไม่มีอะไรต้องพัก
 function backConfirmPause(id) {
@@ -800,6 +801,7 @@ function backConfirmPause(id) {
     fvPause();
     return () => { if (fv && !fv.playing) fvResume(); };
   }
+  if (id === "dialogue") return dlgPopupHold("หยุดไว้");
   if (id === "podcast" && typeof podPause === "function") {
     const audio = $("podAudio");
     const wasPlaying = Boolean(podWantPlay || podIntroPlayback || (audio && !audio.paused));
@@ -826,8 +828,10 @@ const BACK_SETUP_MODE = {
   copy: "copy", trace: "trace", flashcards: "flashcards", flashview: "flashview",
 };
 
-function backConfirmOpen(active, quit) {
-  backConfirmState = { quit, mode: BACK_SETUP_MODE[active.id], resume: backConfirmPause(active.id) };
+// title = ข้อความคำถามแทนของเดิม, stay = "ตกลง" แค่เรียก quit (ย้อนกลับในโหมดเดิม ไม่ไปหน้าหลัก)
+function backConfirmOpen(active, quit, { title = BACK_CONFIRM_TITLE, stay = false } = {}) {
+  backConfirmState = { quit, stay, mode: BACK_SETUP_MODE[active.id], resume: backConfirmPause(active.id) };
+  $("backConfirmTitle").firstChild.textContent = title;
   $("backConfirm").hidden = false;
   $("backConfirmCancel").focus();
 }
@@ -839,6 +843,7 @@ function backConfirmClose(ok) {
   $("backConfirm").hidden = true;
   if (ok) {
     st.quit(); // ปุ่มออกของโหมดเอง (บันทึกคะแนน/หยุดเสียง)
+    if (st.stay) return;
     // เกมที่เข้าผ่านหน้าตั้งค่า → กลับหน้าตั้งค่าของเกมนั้น; พอดแคสต์/บทอ่าน (ไม่มีหน้าตั้งค่า) → หน้าหลัก
     if (st.mode && gameMode === st.mode && !msRun) {
       switchScreen($("setup"));

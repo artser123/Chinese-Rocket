@@ -780,7 +780,10 @@
         <button id="dlgPlayBtn" class="dlg-ctl dlg-play" type="button" title="เล่น" aria-label="เล่น">▶</button>
         <button id="dlgNextBtn" class="dlg-ctl" type="button" title="ประโยคถัดไป" aria-label="ประโยคถัดไป">›</button>
         <button id="dlgScNextBtn" class="dlg-ctl" type="button" title="บทสนทนาถัดไป" aria-label="บทสนทนาถัดไป">⏭</button>
-        <button id="dlgRepeatBtn" class="dlg-ctl dlg-repeat" type="button" aria-pressed="false" title="เล่นซ้ำบทนี้: ปิด" aria-label="เล่นซ้ำบทนี้">🔁</button>
+        <div class="dlg-ctrl-end">
+          <button id="dlgRepeatBtn" class="dlg-ctl dlg-repeat" type="button" aria-pressed="false" title="เล่นซ้ำบทนี้: ปิด" aria-label="เล่นซ้ำบทนี้">🔁</button>
+          <button id="dlgFoldBtn" class="dlg-ctl dlg-fold" type="button" aria-expanded="true" title="ยุบเมนู" aria-label="ยุบเมนู"><span aria-hidden="true">▲</span></button>
+        </div>
       </div>
       <div class="dlg-opts">
         <div class="dlg-modes" role="group" aria-label="วิธีฝึก">
@@ -1476,6 +1479,7 @@
 <script src="data/zh_words.js"></script>
 <script src="data/flashcards.js"></script>
 <script src="data/dialogues.js"></script>
+<script src="data/dlg_timing.js"></script>
 <script src="data/zombie_sprites.js"></script>
 <script src="js/01-state.js"></script>
 <script src="js/02-audio.js"></script>

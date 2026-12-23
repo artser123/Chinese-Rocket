@@ -449,7 +449,7 @@ function vexExamples(zh) {
 // ระดับ = ระดับต่ำสุดของคำที่ประโยคนั้นเป็นตัวอย่าง • ตัดคำแบบ greedy จากคลังคำ VOCAB (ยาวสุด 4 ตัว)
 // เพื่อให้เกมเรียงประโยค/เติมคำมี tokens เหมือนประโยคปกติ (ตัดเครื่องหมายวรรคตอนทิ้ง)
 function vexSegment(zh, dict) {
-  return zhFixedTokens(zh) || vexSegmentGreedy(zh, dict);
+  return zhSplitPeople(zhFixedTokens(zh) || vexSegmentGreedy(zh, dict));
 }
 function vexSegmentGreedy(zh, dict) {
   const out = [];

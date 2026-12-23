@@ -6290,6 +6290,11 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
   text-shadow: 0 2px 0 #5a2a00, 0 0 16px rgba(255, 150, 20, .45);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.dlg-cat {
+  display: inline-block; margin-right: 7px; padding: 0 7px; border-radius: 6px;
+  background: rgba(90, 220, 170, .16); color: #8ff0cc; font-size: 12px;
+}
+.dlg-sub:has(.dlg-cat) { white-space: normal; } /* ชื่อหมวดยาว → ชื่อจีนลงบรรทัดใหม่ */
 .dlg-sub { color: var(--fg-2, #aab3d8); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #dlgPlayTop { display: flex; flex-direction: column; gap: 6px; }
 #dlgPlayTop[hidden] { display: none; }
@@ -6351,6 +6356,12 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
 .dlg-line.pass .dlg-bubble { border-color: var(--neon-green, #45ff8a); }
 .dlg-line.fail .dlg-bubble { border-color: #ff5a5a; }
 .dlg-zh { font-family: "Noto Sans SC", var(--font-ui); font-size: clamp(20px, 5.4vw, 26px); line-height: 1.5; color: #fff; }
+/* ตัววิ่ง: คำจีนที่กำลังอ่าน */
+.dlg-zh .cp-zh-tok { transition: none; } /* สลับคำทันที ไม่ไล่สี */
+.dlg-zh .cp-zh-tok.sq-karaoke-active {
+  color: #1a1030; background: #ffd27a; border-bottom-color: #ffc46b; border-radius: 6px;
+  box-shadow: 0 0 14px rgba(255, 196, 107, .45);
+}
 .dlg-py { font-family: var(--font-pinyin); font-size: 15px; color: #ffd98a; margin-top: 2px; }
 .dlg-th { font-size: 15px; color: #c9d3ff; margin-top: 4px; }
 .dlg-chat.no-py .dlg-py, .dlg-chat.no-th .dlg-th { display: none; }
@@ -6390,7 +6401,13 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
 .dlg-play { min-width: 52px; background: linear-gradient(180deg, rgba(var(--mc), .6), rgba(var(--mc), .25)); }
 .dlg-repeat[aria-pressed="false"] { opacity: .55; }
 .dlg-auto { font-family: var(--font-ui); font-size: 14px; font-weight: 600; white-space: nowrap; justify-self: end; }
-#dlgRepeatBtn { justify-self: start; }
+.dlg-ctrl-end { display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+.dlg-ctrl-end .dlg-ctl { flex: 0 1 auto; }
+.dlg-fold { font-size: 13px; background: rgba(255, 255, 255, .06); }
+/* ยุบเมนู: เหลือแค่แถวตัวเล่น (โหมดพูดตาม/สวมบทบาทยังเห็นบรรทัดสถานะ เพราะบอกว่าถึงตาเราพูด) */
+.dlg-top.folded { padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px; }
+.dlg-top.folded .dlg-head, .dlg-top.folded .dlg-opts, .dlg-top.folded .dlg-roles,
+.dlg-top.folded:not(.speak) .dlg-status { display: none; }
 .dlg-repeat[aria-pressed="true"] {
   opacity: 1; border-color: rgb(var(--mc)); background: linear-gradient(180deg, rgba(var(--mc), .55), rgba(var(--mc), .2));
   box-shadow: 0 0 0 2px rgba(var(--mc), .35);
@@ -6399,8 +6416,14 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
   .dlg-ctrl { gap: 4px; }
   .dlg-ctl { min-width: 34px; padding: 0 4px; }
   .dlg-play { min-width: 44px; }
+  .dlg-ctrl-end .dlg-ctl { min-width: 30px; }
+  .dlg-ctrl-end { gap: 3px; }
 }
-@media (max-width: 350px) { .dlg-auto-text { display: none; } }
+@media (max-width: 350px) {
+  .dlg-auto-text { display: none; }
+  .dlg-ctl { min-width: 30px; }
+  .dlg-ctrl-end .dlg-ctl { min-width: 26px; padding: 0 2px; }
+}
 /* ปุ่มพูดสีแดง ติดล่างจอ (เฉพาะโหมดพูดตาม/สวมบทบาท) ให้กดด้วยนิ้วโป้งได้ง่าย */
 .dlg-micbar {
   position: sticky; bottom: 0; z-index: 3;

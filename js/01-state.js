@@ -80,6 +80,11 @@ if (SENT_OK && typeof SENTENCES_HSK69 !== "undefined") {
 // การตัดคำที่แก้แล้วต่อประโยค (data/zh_words.js, สร้างโดย tools/fix_segmentation.py):
 // tokens เดิมมาจากการจับคู่คำยาวสุดกับคลังคำ จึงหั่นคำที่คลังไม่มี (上海 → 上/海) หรือตัดคร่อมคำ (不知/道)
 // ZH_TOKENS_EX = ประโยคจากการ์ด HSK 3.0 (ส่วนตัว โหลดพร้อม vocab_examples.js)
+// จำนวน + 个人 = "กี่คน" (四|个|人) ไม่ใช่คำว่า 个人 (ส่วนบุคคล)
+function zhSplitPeople(toks) {
+  if (!Array.isArray(toks) || !toks.includes("个人")) return toks;
+  return toks.flatMap((t, i) => (t === "个人" && /[一二两三四五六七八九十百千万几每0-9]$/.test(toks[i - 1] || "") ? ["个", "人"] : [t]));
+}
 function zhFixedTokens(zh) {
   const own = (o) => (o && Object.prototype.hasOwnProperty.call(o, zh) ? o[zh].split("|") : null);
   return own(typeof ZH_TOKENS !== "undefined" ? ZH_TOKENS : null) || own(window.ZH_TOKENS_EX);
@@ -100,7 +105,7 @@ for (const set of [
 ]) {
   for (const s of set ? (Array.isArray(set) ? set : Object.values(set).flat()) : []) {
     const fixed = zhFixedTokens(s[0]);
-    if (fixed) s[4] = fixed;
+    s[4] = zhSplitPeople(fixed || s[4]);
   }
 }
 
