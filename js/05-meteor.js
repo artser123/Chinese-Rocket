@@ -113,6 +113,17 @@ function makeMeteorLabelSprite(text, fontPx, maxW, color) {
   return { cv, w, h };
 }
 
+function meteorFall(m, dt) {
+  m.y += m.speed * dt;
+  m.x += Math.sin((m.wobble += dt * 2)) * 12 * dt;
+  // สะเก็ดไฟหลุดจากหาง (ตกช้ากว่าลูก → ลอยค้างเป็นทางด้านหลัง)
+  if ((m.ember -= dt) <= 0) {
+    m.ember = rand(0.045, 0.09);
+    mAddParticle(m.x + rand(-0.6, 0.6) * m.vr, m.y - m.vr * rand(0.6, 2.2), rand(-14, 14), m.speed * rand(0.1, 0.35),
+                 rand(0.35, 0.7), m.type.spark, rand(1, 2.3), 0);
+  }
+}
+
 function hitGround(m, idx) {
   meteors.splice(idx, 1);
   meteorCrash(m);
@@ -185,8 +196,9 @@ function fireOption(i) {
     const heightBonus = Math.round(Math.max(0, (groundY() - m.y) / groundY()) * 10);
     const pts = 10 + heightBonus + Math.min(combo - 1, 5) * 2;
     score += pts;
-    sfx.shoot();
-    setTimeout(() => sfx.boom(), 160);
+    stopSpeech();                                   // ตัดคำก่อนหน้า คำใหม่จะอ่านหลังระเบิด (mSayWord)
+    clearTimeout(mSayT);
+    sfx.rocket();
     // จุดควบคุมสุ่ม → เส้นทางโค้ง Bézier (ไม่ใช่แนวตรง) แต่ยังพุ่งเข้าเป้าหมายเดิม
     const x1 = baseX(), y1 = mGroundLine() - 60 * mU;
     const dx = m.x - x1, dy = m.y - y1;
@@ -196,14 +208,13 @@ function fireOption(i) {
       x1, y1, x2: m.x, y2: m.y,
       cx: (x1 + m.x) / 2 + (-dy / dist) * off,
       cy: (y1 + m.y) / 2 + (dx / dist) * off - rand(10, 60),
-      t: 0, trail: [], type: m.type, m,
+      t: 0, trail: [], type: m.type, m, word: w,
     });
     mRise = 0;                                      // ฐานว่าง → ลำใหม่ค่อย ๆ โผล่
     mPandaDo("fire");
     mFireball(baseX(), mGroundLine() - 6 * mU, 15 * mU, 4);
     floaters.push({ x: m.x, y: m.y - m.vr, text: "+" + pts, age: 0, life: 0.9, color: "#ffd76a" });
     showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`);
-    speakWordHit(w);
     optBtns[i].classList.add("flash-right");
     setTimeout(() => optBtns[i].classList.remove("flash-right"), 250);
     destroyed++;
@@ -298,6 +309,12 @@ function mFireball(x, y, size, smoke = 4) {
   }
 }
 // จรวดชนอุกกาบาต: แสงวาบ + วงคลื่น + ไฟ + สะเก็ดสีตามชนิด + เศษหิน
+// อ่านคำหลังระเบิดเล็กน้อย: เล่นพร้อมกันแล้วเสียงไอพ่น/ระเบิดบังคำจีน (วัดแล้ว: คำเริ่ม ~0.5 วิหลังยิง ตอนนั้นเอฟเฟกต์เบาลงมากแล้ว)
+let mSayT = 0;
+function mSayWord(w) {
+  clearTimeout(mSayT);
+  mSayT = setTimeout(() => { if (running && !paused) speakWordHit(w); }, 130);
+}
 function meteorBurst(x, y, type, vr = 46) {
   explosion(x, y, type.spark, 26);
   mAddFlash(x, y, vr * 4.2, 0.26);
@@ -308,6 +325,7 @@ function meteorBurst(x, y, type, vr = 46) {
 function meteorCrash(m) {
   const y = groundY() - 12 * mU;
   shakeT = 0.45;
+  sfx.meteorBoom(0.3);
   explosion(m.x, y, "#ff7a3a", 26);
   mAddFlash(m.x, y, m.vr * 4.5, 0.24);
   mFireball(m.x, y - m.vr * 0.3, m.vr * 1.25, 6);
@@ -623,6 +641,8 @@ function drawMissiles(dt) {
     if (ms.t >= 1) {
       meteorBurst(ms.x2, ms.y2, ms.type || M_TYPES[0], ms.m ? ms.m.vr : 46);
       shakeT = Math.max(shakeT, 0.18);
+      sfx.meteorBoom();
+      mSayWord(ms.word);
       missiles.splice(i, 1);
       continue;
     }
@@ -779,15 +799,14 @@ function loop(t) {
 
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
-      m.y += m.speed * dt;
-      m.x += Math.sin((m.wobble += dt * 2)) * 12 * dt;
-      // สะเก็ดไฟหลุดจากหาง (ตกช้ากว่าลูก → ลอยค้างเป็นทางด้านหลัง)
-      if ((m.ember -= dt) <= 0) {
-        m.ember = rand(0.045, 0.09);
-        mAddParticle(m.x + rand(-0.6, 0.6) * m.vr, m.y - m.vr * rand(0.6, 2.2), rand(-14, 14), m.speed * rand(0.1, 0.35),
-                     rand(0.35, 0.7), m.type.spark, rand(1, 2.3), 0);
-      }
+      meteorFall(m, dt);
       if (m.y + m.r * 0.4 >= groundY()) hitGround(m, i);
+    }
+    // ลูกที่ตอบถูกแล้วตกต่อไปจนจรวดถึงตัว (ไม่ค้างรอ) จรวดจึงต้องเลี้ยวตามเป้า; ถึงพื้นก่อนก็ไม่เสียหัวใจ
+    for (const ms of missiles) {
+      meteorFall(ms.m, dt);
+      ms.m.y = Math.min(ms.m.y, groundY() - ms.m.r * 0.4);
+      ms.x2 = ms.m.x; ms.y2 = ms.m.y;
     }
   }
 

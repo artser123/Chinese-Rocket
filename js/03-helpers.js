@@ -329,6 +329,7 @@ function startGame(level) {
   // resize หลังจอแสดงแล้ว: groundY อ่าน offsetTop จริง และฉาก (สีตามระดับ HSK) ถูกอบใหม่
   resize();
   meteorLoadArt();
+  warmFx(["jet", "boom"]);
   meteorResetFx();
   meteorRQ.reset();
   running = true; paused = false;

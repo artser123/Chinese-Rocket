@@ -246,7 +246,8 @@ function zSpawnInterval() {
   const d = ZDIFF[difficulty];
   return Math.max(d.spawnMin, d.spawn0 - zb.kills * d.spawnDecay);
 }
-const zAlive = () => zb.zombies.filter((z) => !z.dead && !z.hit);
+const zAlive = () => zb.zombies.filter((z) => !z.dead && !z.hit);   // ยังต้องตอบ (ตอบถูกแล้ว = hit รอกระสุน)
+const zWalking = () => zb.zombies.filter((z) => !z.dead);            // ยังเดินอยู่ รวมตัวที่กระสุนกำลังบินไปหา
 const zFirst = (s) => s.split(/[｜|]/)[0].trim();
 
 function startZombieGame(level) {
@@ -255,7 +256,7 @@ function startZombieGame(level) {
   if (!pool.length) pool = getVocabPool("1");
   lastStarter = () => startZombieGame(level);
   zLoadArt();
-  warmHitSounds();
+  warmFx(Object.keys(HIT_SOUND));
   zb = {
     score: 0, kills: 0, combo: 0, elapsed: 0, timeLeft: zDuration,
     spawnTimer: 0, nextSpawn: 1.0, stunUntil: 0,
@@ -310,7 +311,7 @@ function spawnZombie() {
   const alive = zAlive();
   if (alive.length >= 4) return;
   // เว้นระยะไม่ให้ซอมบี้ตัวใหม่ซ้อนกับตัวที่เพิ่งออกมา
-  if (alive.some((z) => z.x > ZW - Math.max(90, 78 * zU))) return;
+  if (zWalking().some((z) => z.x > ZW - Math.max(90, 78 * zU))) return;
   const usedPinyin = new Set(alive.map((z) => z.word[1]));
   let w = pick(pool), guard = 0;
   while (usedPinyin.has(w[1]) && guard++ < 200) w = pick(pool);
@@ -486,7 +487,7 @@ function zUpdate(dt) {
   zb.upgradeFlash = Math.max(0, zb.upgradeFlash - dt);
   if (zb.ending) {
     // รถจอด ซอมบี้ย่ำอยู่กับที่ ตำรวจตกใจจนนั่งมึน
-    for (const z of zAlive()) { z.cyc += dt * 1.1; z.phase += dt * 6; }
+    for (const z of zWalking()) { z.cyc += dt * 1.1; z.phase += dt * 6; }
     zStepParticles(dt);
     zb.endTimer -= dt;
     if (zb.endTimer <= 0) zombieGameOver(false);
@@ -514,7 +515,7 @@ function zUpdate(dt) {
   if (ZA && place !== zb.place && !zb.placeFade && zLoadPlace(place)) { zb.placePrev = zb.place; zb.place = place; zb.placeFade = 1; }
 
   const hitX = zHitX();
-  const moving = zAlive().sort((a, b) => a.x - b.x);
+  const moving = zWalking().sort((a, b) => a.x - b.x);
   moving.forEach((z, i) => {
     z.x -= z.speed * dt;
     z.phase += dt * 6;
@@ -522,7 +523,8 @@ function zUpdate(dt) {
     if (z.art) z.cyc += Math.min(2.2 * dt, (z.speed * dt + drive) / (z.art.stride * z.scale * zU));
     // ซอมบี้ตัวหลังวิ่งเร็วกว่า → ไม่ให้แซงซ้อนตัวหน้า
     if (i > 0) z.x = Math.max(z.x, moving[i - 1].x + Math.max(64, 60 * zU));
-    if (z.x <= hitX) {
+    if (z.hit) z.x = Math.max(z.x, hitX);          // ตอบถูกแล้ว: เดินต่อจนกระสุนถึงตัว แต่ไม่ทำให้แพ้
+    else if (z.x <= hitX) {
       zb.ending = true; zb.endTimer = Z_LOSE; zb.shake = 0.5; zb.fireT = -1;
       sfx.damage();
       const wf = $("zWrongFlash");
@@ -532,8 +534,8 @@ function zUpdate(dt) {
   });
   for (let i = zb.zombies.length - 1; i >= 0; i--) {
     const z = zb.zombies[i];
-    if (z.dead || z.hit) z.x += drive;              // หยุดเดินแล้ว: ติดไปกับถนน
     if (!z.dead) continue;
+    z.x += drive;                                   // ล้มแล้ว: ติดไปกับถนน
     const before = z.fall;
     z.fall += dt;
     if (before < Z_DIE && z.fall >= Z_DIE) {         // สลายเป็นควัน

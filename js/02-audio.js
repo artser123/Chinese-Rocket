@@ -51,8 +51,6 @@ const HIT_SOUND = {
   heavy:  { len: 0.44, low: 135, f0: 240, f1: 62, tone: 0.5, body: 5.0, tauLow: 0.07, mid: 1200, hi: 2800, top: 5500, midA: 1.2, hiA: 1.4, hold: 0.022, tauHi: 0.055, grains: 80, wet: 0.45 },
   arrow:  { len: 0.26, low: 260, f0: 380, f1: 150, tone: 0.6, body: 3.4, tauLow: 0.032, mid: 1700, hi: 3400, top: 5000, midA: 0.9, hiA: 0.9, hold: 0.006, tauHi: 0.02, grains: 24, wet: 0.3 },
 };
-const HIT_TAKES = 4;          // สุ่มไว้ชนิดละ 4 แบบ ยิงรัวแล้วไม่ซ้ำจนฟังเป็นเครื่อง
-const hitTakes = {};          // ชนิด → [AudioBuffer]
 function makeHitSamples(P, sr) {
   const n = Math.ceil(sr * P.len), out = new Float32Array(n), R = Math.random;
   const band = (fc, q) => {   // ตัวกรอง band-pass
@@ -82,35 +80,86 @@ function makeHitSamples(P, sr) {
       out[s + i] += a * Math.sin(p + (R() - 0.5) * 1.6) * Math.min(1, u / 0.0006) * Math.exp(-u / tau);
     }
   }
+  return finishFx(out, sr, 1.8, 0.03);
+}
+// ไอพ่นของจรวด (เกมอุกกาบาต): ลมแรงดันสูงปั่นป่วน พุ่งขึ้นแล้วทุ้ม/เบาลงเมื่อไกลออกไป
+function makeJetSamples(sr) {
+  const len = 0.8, n = Math.ceil(sr * len), out = new Float32Array(n), R = Math.random;
+  const f0 = 300 * (0.9 + R() * 0.2), kr = 1 - Math.exp(-2 * Math.PI * 260 / sr);
+  let a1 = 0, b1 = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0, am = 1, amT = 1, next = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = R() * 2 - 1, u = t / len;
+    if (--next <= 0) { next = sr * (0.004 + R() * 0.012); amT = 1 + (R() - 0.5) * 0.8; }
+    am += (amT - am) * (1 - Math.exp(-288 / sr));
+    const g = 2 * Math.sin(Math.PI * (f0 + 620 * Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.7) * 1.1))) / sr);
+    a1 += g * b1; b1 += g * (w - a1 - 0.85 * b1);
+    const k = 1 - Math.exp(-2 * Math.PI * 3800 * (1 - 0.7 * u) / sr);
+    l1 += k * (b1 - l1); l2 += k * (l1 - l2);
+    r1 += kr * (w - r1); r2 += kr * (r1 - r2);
+    const up = Math.min(1, t / 0.09);
+    out[i] = (l2 + r2 * 2.2) * am * up * up * (3 - 2 * up) * (t < 0.25 ? 1 : Math.exp(-(t - 0.25) / 0.17));
+  }
+  return finishFx(out, sr, 1.3, 0.1);
+}
+// ดาวระเบิด: แรงอัดสั้น ๆ + เสียงคำรามที่ทุ้มลงเรื่อย ๆ + เศษหิน — อยู่ต่ำกว่า 1 kHz เป็นหลัก ไม่ชนกับย่านเสียงพูด
+function makeBoomSamples(sr) {
+  const n = Math.ceil(sr * 1.1), out = new Float32Array(n), R = Math.random;
+  const top = 1500 + R() * 400, f1 = 46 + R() * 10, ks = 1 - Math.exp(-20000 / sr);
+  let l1 = 0, l2 = 0, l3 = 0, c1 = 0, am = 1, amT = 1, next = 0, ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = R() * 2 - 1;
+    if (--next <= 0) { next = sr * (0.006 + R() * 0.018); amT = 0.45 + R() * 1.1; }
+    am += (amT - am) * (1 - Math.exp(-192 / sr));
+    const k = 1 - Math.exp(-2 * Math.PI * (170 + top * Math.exp(-t / 0.10)) / sr);
+    l1 += k * (w - l1); l2 += k * (l1 - l2); l3 += k * (l2 - l3);
+    ph += 2 * Math.PI * (f1 + 95 * Math.exp(-t / 0.045)) / sr;
+    c1 += ks * (w - c1);
+    out[i] = Math.min(1, t / 0.004) * (l3 * (10.5 - 5 * Math.exp(-t / 0.08)) * am * Math.exp(-t / 0.26) + Math.sin(ph) * 0.45 * Math.exp(-t / 0.13))
+      + (w - c1) * 0.12 * Math.exp(-t / 0.02);
+  }
+  for (let j = 0; j < 34; j++) {
+    const s = Math.floor((0.07 + Math.pow(R(), 1.4) * 0.55) * sr), f = 260 + R() * 900, tau = 0.004 + R() * 0.012, a = 0.3 * R() * Math.exp(-s / sr / 0.3);
+    let p = R() * 6;
+    for (let i = 0; i < tau * 6 * sr && s + i < n; i++) { p += 2 * Math.PI * f / sr; out[s + i] += a * Math.sin(p + (R() - 0.5) * 2) * Math.exp(-i / sr / tau); }
+  }
+  return finishFx(out, sr, 1.9, 0.1);
+}
+// ปรับยอดเป็น 1 + อิ่มเสียงเล็กน้อย + จางท้าย
+function finishFx(out, sr, drive, fade) {
+  const n = out.length;
   let peak = 0;
   for (const x of out) peak = Math.max(peak, Math.abs(x));
-  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / peak * 1.8) / Math.tanh(1.8) * Math.min(1, (n - i) / (sr * 0.03));
+  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / peak * drive) / Math.tanh(drive) * Math.min(1, (n - i) / (sr * fade));
   return out;
 }
-function hitTake(kind, i) {
-  const list = hitTakes[kind] || (hitTakes[kind] = []);
+const FX_LONG = { jet: makeJetSamples, boom: makeBoomSamples };   // ย่านต่ำล้วน → สร้างที่ 24 kHz พอ (เร็วขึ้นครึ่งหนึ่ง)
+const FX_TAKES = 4;           // สุ่มไว้ชนิดละ 4 แบบ เล่นถี่ ๆ แล้วไม่ซ้ำจนฟังเป็นเครื่อง
+const fxTakes = {};           // ชนิด → [AudioBuffer]
+function fxTake(kind, i) {
+  const list = fxTakes[kind] || (fxTakes[kind] = []);
   if (!list[i]) {
-    const data = makeHitSamples(HIT_SOUND[kind], AC.sampleRate);
-    list[i] = AC.createBuffer(1, data.length, AC.sampleRate);
+    const long = FX_LONG[kind], sr = long ? 24000 : AC.sampleRate;
+    const data = long ? long(sr) : makeHitSamples(HIT_SOUND[kind], sr);
+    list[i] = AC.createBuffer(1, data.length, sr);
     list[i].getChannelData(0).set(data);
   }
   return list[i];
 }
 // สร้างเสียงไว้ก่อนตั้งแต่เริ่มเกม ทีละชิ้น จะได้ไม่กระตุกตอนยิงนัดแรก
-function warmHitSounds() {
+function warmFx(kinds) {
   try {
     AC = AC || newAudioCtx();
-    Object.keys(HIT_SOUND).forEach((kind, a) => {
-      for (let i = 0; i < HIT_TAKES; i++) setTimeout(() => { try { hitTake(kind, i); } catch (e) {} }, 300 + (a * HIT_TAKES + i) * 60);
+    kinds.forEach((kind, a) => {
+      for (let i = 0; i < FX_TAKES; i++) setTimeout(() => { try { fxTake(kind, i); } catch (e) {} }, 300 + (a * FX_TAKES + i) * 60);
     });
   } catch (e) {}
 }
-function playHitSound(kind, vol) {
+function playFx(kind, vol) {
   try {
     AC = AC || newAudioCtx();
     if (AC.state === "suspended") AC.resume();
     const src = AC.createBufferSource(), g = AC.createGain();
-    src.buffer = hitTake(kind, Math.floor(Math.random() * HIT_TAKES));
+    src.buffer = fxTake(kind, Math.floor(Math.random() * FX_TAKES));
     src.playbackRate.value = 0.93 + Math.random() * 0.14;
     g.gain.value = vol;
     src.connect(g); g.connect(AC.destination);
@@ -118,18 +167,18 @@ function playHitSound(kind, vol) {
   } catch (e) {}
 }
 const sfx = {
-  shoot:   () => beep(600, 0.12, "square", 0.1, 500),
   gun:     () => { noiseBurst(0.28, 0.5, 300, 6000); beep(150, 0.18, "triangle", 0.35, -110); beep(60, 0.3, "sine", 0.3, -40); },
   misfire: () => { noiseBurst(0.03, 0.25, 2500, 9000); setTimeout(() => noiseBurst(0.025, 0.18, 3000, 9000), 70); },
   groan:   () => beep(110, 0.35, "sawtooth", 0.08, -30),
-  boom:    () => { beep(120, 0.3, "sawtooth", 0.16, -80); beep(70, 0.35, "triangle", 0.14, -40); },
+  rocket:  () => playFx("jet", 0.3),                       // จรวดพุ่งออกจากฐาน
+  meteorBoom: (vol = 0.4) => playFx("boom", vol),          // ดาวระเบิด (ค่อยไว้ ให้เสียงอ่านคำเด่น)
   bombBlast: () => { noiseBurst(0.7, 0.45, 70, 3200); beep(110, 0.5, "sawtooth", 0.18, -80); beep(65, 0.8, "triangle", 0.24, -35); },
   wrong:   () => { beep(160, 0.22, "sawtooth", 0.14, -60); music.nudge(-0.12); },
   hit:     () => beep(880, 0.1, "square", 0.1, 300),
   damage:  () => { beep(90, 0.4, "sawtooth", 0.2, -50); beep(55, 0.5, "triangle", 0.18, -30); },
   over:    () => { beep(220, 0.5, "sawtooth", 0.15, -180); setTimeout(() => beep(140, 0.7, "sawtooth", 0.15, -100), 250); },
   click:   () => beep(440, 0.05, "square", 0.06),
-  bulletHit: (kind = "bullet", vol = 0.55) => playHitSound(kind, vol),   // กระสุน/ลูกธนูถึงตัวซอมบี้
+  bulletHit: (kind = "bullet", vol = 0.55) => playFx(kind, vol),   // กระสุน/ลูกธนูถึงตัวซอมบี้
   // weapon-specific sounds
   bowShot: () => { beep(800, 0.08, "sine", 0.18, -400); noiseBurst(0.06, 0.15, 1000, 3000); },
   bowMiss: () => { noiseBurst(0.12, 0.08, 400, 1200); beep(300, 0.15, "sine", 0.06, -200); },
