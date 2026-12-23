@@ -59,10 +59,10 @@ function startFlashview() {
     playing: true, timer: null, revealTimer: null, seq: 0,
     shown: 0, seen: new Set(), revealed: false, resumeAfterStrokes: false,
   };
-  $("fvMuteBtn").textContent = muted ? "🔇" : "🔊";
+  crSyncMuteIcons();
   $("fvCount").textContent = "0";
   $("fvProg").textContent = "0%";
-  $("fvPlayBtn").textContent = "⏸ พัก";
+  crIconText($("fvPlayBtn"), "⏸ พัก");
   music.stop(); // เน้นเสียงอ่านคำ — ไม่มีเพลงพื้นหลังเหมือนเกมฝึกฟัง
   stopSpeech();
   lisStopMedia();
@@ -248,7 +248,7 @@ function fvPause() {
   lisStopMedia();
   stopSpeech();
   $("fvCard").classList.remove("speaking");
-  $("fvPlayBtn").textContent = "▶ เล่นต่อ";
+  crIconText($("fvPlayBtn"), "▶ เล่นต่อ");
   $("flashview").classList.add("paused");
   fvStatus("⏸ พักอยู่ — เลื่อนดูทีละใบได้ กด ▶ เพื่อเล่นอัตโนมัติต่อ");
   crSetPlaybackState(false);
@@ -259,7 +259,7 @@ function fvPause() {
 function fvResume() {
   if (!fv || fv.playing) return;
   fv.playing = true;
-  $("fvPlayBtn").textContent = "⏸ พัก";
+  crIconText($("fvPlayBtn"), "⏸ พัก");
   $("flashview").classList.remove("paused");
   fvStatus("");
   crSetPlaybackState(true);

@@ -838,6 +838,59 @@ const DIFF = {
 
 
 
+/* ---------- ไอคอนของเกม (แทนอีโมจิ — หน้าตาเหมือนกันทุกเครื่อง) ----------
+   - ลายเส้น: <i class="ic" data-ic="ชื่อ"> รูปเป็น SVG mask ใน style.css (สีตาม currentColor)
+   - รูปวาด: <i class="pic pic-…"> และ .life ใช้ไฟล์ icons/ui/*.webp
+   crIconText(el, "⏸ พัก") = ใส่ข้อความโดยเปลี่ยนอีโมจิที่รู้จักเป็นไอคอนให้เอง (ใช้แทน textContent) */
+const CR_ICONS = {
+  "🔊": "sound", "🔈": "sound", "🔇": "mute", "⏸": "pause", "▶": "play", "⏹": "stop", "⏮": "prev",
+  "⏭": "next", "⏩": "fast", "🔁": "repeat", "🔀": "shuffle", "✖": "close", "✕": "close", "🔙": "back",
+  "⬅": "back", "🔍": "search", "🌐": "globe", "🤖": "robot", "🎤": "mic", "✍": "pen", "♾": "infinity",
+  "⏱": "clock", "🌙": "moon", "✅": "check", "↩": "undo", "🏳": "flag", "🗑": "trash", "🧽": "trash",
+  "🧹": "trash", "🩹": "eraser",
+};
+const CR_ICON_RX = new RegExp(`(${Object.keys(CR_ICONS).join("|")})\\uFE0F?`, "u");
+// ข้อความสถานะ: เปลี่ยนเฉพาะไอคอนที่อ้างถึงปุ่ม (✅ ❌ 🤔 ยังเป็นอีโมจิสี)
+const CR_ICON_BTN_RX = /(🎤|⏹|🔊|▶|⏸)\uFE0F?/u;
+function crIcon(name) {
+  const i = document.createElement("i");
+  i.className = "ic";
+  i.dataset.ic = name;
+  return i;
+}
+function crIconText(el, text, rx = CR_ICON_RX) {
+  if (!el) return;
+  // split ที่มีวงเล็บจับ: [ข้อความ, อีโมจิ, ข้อความ, …]
+  el.replaceChildren(...String(text).split(rx).map((p, i) => (i % 2 ? crIcon(CR_ICONS[p]) : p)).filter(Boolean));
+}
+// ปุ่มเปิด/ปิดเพลงของทุกโหมด (.mute-btn)
+function crSyncMuteIcons() {
+  const label = muted ? "เปิดเพลง" : "ปิดเพลง";
+  document.querySelectorAll(".mute-btn").forEach((b) => {
+    b.replaceChildren(crIcon(muted ? "mute" : "sound"));
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.setAttribute("aria-pressed", String(muted));
+  });
+}
+// พลังชีวิต 3 ดวง (kind = "heart" | "bomb"); n = null คือไม่จำกัดชีวิต
+function crLives(el, n, kind = "heart") {
+  const key = n === null ? "inf" : `${kind}${Math.max(0, Math.min(3, n))}`;
+  const prev = el.dataset.lives;
+  if (prev === key) return;
+  el.dataset.lives = key;
+  if (n === null) { crIconText(el, "♾ ไม่จำกัด"); return; }
+  const left = Math.max(0, Math.min(3, n));
+  const text = document.createElement("span");
+  text.className = "sr-only";
+  text.textContent = `ชีวิต ${left} จาก 3`;
+  el.replaceChildren(text, ...[0, 1, 2].map((i) => {
+    const d = document.createElement("i");
+    d.className = `life life-${kind}${i < left ? "" : " off"}${i === left && prev === kind + (left + 1) ? " lost" : ""}`;
+    return d;
+  }));
+}
+
 // NOTE: toggleMute() lives here (early) instead of with the other bottom-of-file UI
 // wiring, because later files pass it by reference while wiring click handlers at load
 // time. Classic scripts share one global scope, but only function *declarations* are
@@ -845,20 +898,5 @@ const DIFF = {
 function toggleMute() {
   muted = !muted;
   music.setMuted(muted); // ปิดเฉพาะเพลงพื้นหลัง เสียงพูดภาษาจีนและเสียงเอฟเฟกต์/เสียงเขียนยังเล่นต่อ
-  $("matchMuteBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
-  $("matchMuteBtn").setAttribute("aria-pressed", String(muted));
-  $("bombMuteBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
-  $("bombMuteBtn").setAttribute("aria-pressed", String(muted));
-  $("muteBtn").textContent = muted ? "🔇" : "🔊";
-  $("quizMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("sentMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("fillMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("zMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("spkMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("lisMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("cpMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("tcMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("fcMuteBtn").textContent = muted ? "🔇" : "🔊";
-  $("fvMuteBtn").textContent = muted ? "🔇" : "🔊";
-  if ($("voMuteBtn")) $("voMuteBtn").textContent = muted ? "🔇" : "🔊";
+  crSyncMuteIcons();
 }

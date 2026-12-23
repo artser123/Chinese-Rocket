@@ -194,6 +194,7 @@ function msBeginRun() {
   msApplyGlobals();
   msRun = { day: st.d, idx: first, phase: "playing", failAt: 0 };
   $("missionHud").hidden = false;
+  document.body.classList.add("ms-on"); // เลื่อนหน้าเกมลงใต้แถบภารกิจ (style.css)
   msStartGame(first);
   clearInterval(msPollTimer);
   msPollTimer = setInterval(msTick, 400);
@@ -304,6 +305,7 @@ function msEnd() {
   clearTimeout(msOvTimer); msOvTimer = null; msOvCfg = null;
   $("missionOverlay").hidden = true;
   $("missionHud").hidden = true;
+  document.body.classList.remove("ms-on");
   msRemoveOverNote();
   msRun = null;
   msRestoreGlobals();
@@ -344,7 +346,7 @@ function msAddOverNote() {
   const p = document.createElement("p");
   p.className = "ms-over-note";
   p.textContent = `📖 ภารกิจประจำวัน: เกมนี้ยังไม่ผ่าน — จะเริ่มใหม่อัตโนมัติใน ${MS_FAIL_WAIT} วิ (หรือกด "เล่นอีกครั้ง")`;
-  box.insertBefore(p, $("againBtn"));
+  $("againBtn").parentElement.before(p); // เหนือแถวปุ่ม
   msOverNoteEl = p;
 }
 function msRemoveOverNote() {

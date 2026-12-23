@@ -73,7 +73,7 @@ async function spkStartMicNative() {
   spkNativeActive = true;
   micBtn.classList.add("listening");
   $("spkHeard").classList.add("listening");
-  $("spkHeard").innerHTML = '<div class="heard-label">🎤 กำลังฟังด้วยระบบเสียงออฟไลน์ของ Android…</div>';
+  $("spkHeard").innerHTML = '<div class="heard-label"><i class="ic" data-ic="mic"></i> กำลังฟังด้วยระบบเสียงออฟไลน์ของ Android…</div>';
   spkSetStatus("กำลังใช้ระบบรู้จำเสียงออนไลน์ของ Android/Google — พูดประโยคได้เลย (เสียงจะถูกส่งไปถอดข้อความ)");
   try {
     if (!await spkEnsureNativeListeners()) throw new Error("native speech listener unavailable");
@@ -268,7 +268,7 @@ function spkAlign(heard, s, targetPy) {
   return ops;
 }
 
-function spkSetStatus(t) { $("spkStatus").textContent = t; }
+function spkSetStatus(t) { crIconText($("spkStatus"), t, CR_ICON_BTN_RX); }
 
 // หยุดการจดจำเสียงทุกอย่างของโหมดนี้ (ใช้ตอนข้าม/ออก/ซ่อนหน้าจอ)
 function spkStopAll() {
@@ -306,9 +306,7 @@ function startSpeakGame(level) {
 
 function updateSpkHUD() {
   $("spkScore").textContent = spk.score;
-  $("spkLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, spk.lives)) + "🖤".repeat(Math.max(0, 3 - spk.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("spkLives"), quizLivesOn ? spk.lives : null);
   $("spkProg").textContent = progPct(spk.done.size, pool.length);
 }
 
@@ -411,7 +409,7 @@ function spkAdvance(isWrong) {
       else nextSpkQuestion();
     }, isWrong ? 1500 : 900);
   } else {
-    $("spkNextBtn").textContent = over ? "ดูผลคะแนน ▶" : isWrong ? "🔁 ลองอีกครั้ง ▶" : "ประโยคถัดไป ▶";
+    crIconText($("spkNextBtn"), over ? "ดูผลคะแนน ▶" : isWrong ? "🔁 ลองอีกครั้ง ▶" : "ประโยคถัดไป ▶");
     $("spkNextBtn").classList.add("show");
   }
 }
@@ -490,9 +488,9 @@ function spkGameOver() {
   spk = null;
   stopSpeech();
   sfx.over();
-  showGameOver("🎤 จบเกม!", finalScore,
+  showGameOver("จบเกม!", finalScore,
     `${levelDisplayName(currentLevel)} • เกมฝึกพูด`,
-    `cr_best_${catPrefix()}${currentLevel}_speak`);
+    `cr_best_${catPrefix()}${currentLevel}_speak`, { mode: "speak" });
 }
 
 function spkStartMic() {
@@ -606,7 +604,7 @@ function spkStartMic() {
   micBtn.classList.add("listening");
   const hd = $("spkHeard");
   hd.classList.add("listening");
-  hd.innerHTML = '<div class="heard-label">🎤 กำลังฟัง… พูดประโยคภาษาจีนได้เลย</div>';
+  hd.innerHTML = '<div class="heard-label"><i class="ic" data-ic="mic"></i> กำลังฟัง… พูดประโยคภาษาจีนได้เลย</div>';
   spkSetStatus("พูดประโยคด้านบนให้ชัดๆ");
   try { rec.start(); } catch (err) { stopUi(); }
 }
@@ -664,7 +662,7 @@ async function spkStartMicWhisper() {
     timer: setTimeout(() => spkStopMicWhisper(), 12000) };
   const hd = $("spkHeard");
   hd.classList.add("listening");
-  hd.innerHTML = '<div class="heard-label">🎤 กำลังฟัง (โมเดลในเครื่อง)… พูดแล้วกด 🎤 อีกครั้งเพื่อตรวจ</div>';
+  hd.innerHTML = '<div class="heard-label"><i class="ic" data-ic="mic"></i> กำลังฟัง (โมเดลในเครื่อง)… พูดแล้วกด <i class="ic" data-ic="mic"></i> อีกครั้งเพื่อตรวจ</div>';
   spkSetStatus("พูดประโยคด้านบนให้ชัดๆ แล้วกด 🎤 เพื่อตรวจ (หยุดเองใน 12 วิ)");
 }
 

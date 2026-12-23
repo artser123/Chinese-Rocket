@@ -234,7 +234,7 @@ function readerApplySettings() {
   const nextButton = $("readerAutoNextBtn");
   if (nextButton) {
     nextButton.setAttribute("aria-pressed", String(readerAutoNextEnabled));
-    nextButton.textContent = readerAutoNextEnabled ? "⏭ เล่นเรื่องถัดไป: เปิด" : "⏭ เล่นเรื่องถัดไป: ปิด";
+    crIconText(nextButton, readerAutoNextEnabled ? "⏭ เล่นเรื่องถัดไป: เปิด" : "⏭ เล่นเรื่องถัดไป: ปิด");
   }
   const label = $("readerFontLabel");
   if (label) label.textContent = `${Math.round(readerFontScale * 100)}%`;
@@ -310,7 +310,7 @@ function readerStoryList() {
     copy.append(title, meta);
     const play = document.createElement("span");
     play.className = "reader-story-play";
-    play.textContent = "▶";
+    crIconText(play, "▶");
     button.append(thumb, number, copy, play);
     list.appendChild(button);
     crCoverImage(thumb, readerCoverUrl(story));
@@ -408,7 +408,7 @@ function readerMakeTranscript(story) {
     play.className = "reader-replay";
     play.title = "เล่นตั้งแต่ประโยคนี้";
     play.setAttribute("aria-label", `เล่นตั้งแต่ประโยคที่ ${index + 1}`);
-    play.textContent = "▶";
+    crIconText(play, "▶");
     play.addEventListener("click", (event) => {
       event.stopPropagation();
       sfx.click();
@@ -419,7 +419,7 @@ function readerMakeTranscript(story) {
     pause.className = "reader-replay reader-pause";
     pause.title = "หยุดชั่วคราวเพื่ออ่านประโยคนี้";
     pause.setAttribute("aria-label", `หยุดเสียงชั่วคราวเพื่ออ่านประโยคที่ ${index + 1}`);
-    pause.textContent = "⏸";
+    crIconText(pause, "⏸");
     pause.addEventListener("click", (event) => {
       event.stopPropagation();
       sfx.click();
@@ -793,7 +793,7 @@ function readerPlayIntroClip() {
   audio.src = state.clips[lang];
   audio.playbackRate = Number($("readerRate").value) || 1;
   audio.load();
-  $("readerPlayBtn").textContent = "⏸ พัก";
+  crIconText($("readerPlayBtn"), "⏸ พัก");
   readerSetMediaState("playing");
   $("readerStatus").textContent = lang === "zh"
     ? `🎧 ชื่อเรื่องภาษาจีน · ${state.story.title_zh}`
@@ -847,7 +847,7 @@ function readerResumeIntro() {
   if (!state) return false;
   readerWantPlay = true;
   readerSyncBackgroundAudio();
-  $("readerPlayBtn").textContent = "⏸ พัก";
+  crIconText($("readerPlayBtn"), "⏸ พัก");
   readerSetMediaState("playing");
   if (state.phase === "gap") readerScheduleIntroGap();
   else $("readerIntroAudio").play().catch(() => {
@@ -882,7 +882,7 @@ function readerSelectStory(story, resume = false, withIntro = true) {
   audio.playbackRate = Number($("readerRate").value) || 1;
   audio.load();
   readerBusy(6000); // กำลังโหลดเรื่องใหม่ อย่าสั่งเล่นซ้ำระหว่างนี้
-  $("readerPlayBtn").textContent = "▶ เล่น";
+  crIconText($("readerPlayBtn"), "▶ เล่น");
   readerSetMetadata(story);
   readerSetMediaState("paused");
   switchScreen($("reader"));
@@ -911,7 +911,7 @@ function readerPopupHold() {
     readerState.playback = thai;
     readerWantPlay = true;
     readerSyncBackgroundAudio();
-    $("readerPlayBtn").textContent = "⏸ พัก";
+    crIconText($("readerPlayBtn"), "⏸ พัก");
     readerSetMediaState("playing");
     readerPlayThaiClip();
   };
@@ -928,7 +928,7 @@ function readerPlay(attempt = 0) {
   const audio = $("readerAudio");
   if (!audio.src) return;
   audio.play().then(() => {
-    $("readerPlayBtn").textContent = "⏸ พัก";
+    crIconText($("readerPlayBtn"), "⏸ พัก");
     readerSetMediaState("playing");
     $("readerStatus").textContent = readerAlternateEnabled
       ? "ฟังภาษาจีน แล้วตามด้วยเสียงแปลไทยแต่ละช่วง"
@@ -943,7 +943,7 @@ function readerPlay(attempt = 0) {
     }
     readerWantPlay = false;
     readerSyncBackgroundAudio();
-    $("readerPlayBtn").textContent = "▶ เล่น";
+    crIconText($("readerPlayBtn"), "▶ เล่น");
     $("readerStatus").textContent = "เปิดเสียงบทอ่านไม่ได้ — ลองแตะเล่นอีกครั้ง";
     readerSetMediaState("paused");
   });
@@ -963,7 +963,7 @@ function readerPause(keepAlive = false) {
   if (introAudio && readerIntroPlayback) introAudio.pause();
   thaiAudio.removeAttribute("src");
   thaiAudio.load();
-  $("readerPlayBtn").textContent = "▶ เล่น";
+  crIconText($("readerPlayBtn"), "▶ เล่น");
   readerSetMediaState("paused");
   if (!keepAlive) readerSyncBackgroundAudio();
 }
@@ -1036,13 +1036,13 @@ function readerPlayFromTurn(index) {
     readerWantPlay = true;
     readerSyncBackgroundAudio();
     audio.play().then(() => {
-      $("readerPlayBtn").textContent = "⏸ พัก";
+      crIconText($("readerPlayBtn"), "⏸ พัก");
       readerSetMediaState("playing");
       $("readerStatus").textContent = `กำลังเล่นตั้งแต่ประโยคที่ ${index + 1}`;
     }).catch(() => {
       readerWantPlay = false;
       readerSyncBackgroundAudio();
-      $("readerPlayBtn").textContent = "▶ เล่น";
+      crIconText($("readerPlayBtn"), "▶ เล่น");
       readerSetMediaState("paused");
     });
   };
@@ -1227,7 +1227,7 @@ function readerEnded() {
   if (readerNextStory()) return;
   readerWantPlay = false;
   readerState.playback = null;
-  $("readerPlayBtn").textContent = "▶ เล่นอีกครั้ง";
+  crIconText($("readerPlayBtn"), "▶ เล่นอีกครั้ง");
   $("readerStatus").textContent = "จบบทอ่านแล้ว";
   readerSetMediaState("paused");
   readerSyncBackgroundAudio();
@@ -1431,7 +1431,7 @@ $("readerAudio").addEventListener("pause", () => {
     readerResumeAudio();
     return;
   }
-  $("readerPlayBtn").textContent = "▶ เล่น";
+  crIconText($("readerPlayBtn"), "▶ เล่น");
   readerSetMediaState("paused");
 });
 document.addEventListener("visibilitychange", () => {

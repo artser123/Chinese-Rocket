@@ -43,6 +43,80 @@ function noiseBurst(dur, vol, hp, lp, force = false) {
     src.start(); src.stop(AC.currentTime + dur);
   } catch (e) {}
 }
+/* ---- เสียงกระสุนโดนตัวซอมบี้ (สังเคราะห์เอง ไม่มีไฟล์) ----
+   3 ชั้น: ตุ้บ = noise ย่านต่ำ + โทนตกเร็ว, เปรี้ยะ = noise กลาง-สูงที่ระดับสั่นแบบสุ่ม, แฉะ = เม็ดเสียงเล็ก ๆ โปรยหลังกระทบ
+   ค่าปรับเทียบกับเสียงจริง (สมดุลย่านความถี่ + การจางหาย) — ถ้าเพิ่ม tone หรือลด noise จะกลายเป็นเสียงกลอง */
+const HIT_SOUND = {
+  bullet: { len: 0.34, low: 170, f0: 260, f1: 85, tone: 0.3, body: 4.0, tauLow: 0.05, mid: 1400, hi: 3200, top: 6000, midA: 1.1, hiA: 1.4, hold: 0.014, tauHi: 0.04, grains: 50, wet: 0.35 },
+  heavy:  { len: 0.44, low: 135, f0: 240, f1: 62, tone: 0.5, body: 5.0, tauLow: 0.07, mid: 1200, hi: 2800, top: 5500, midA: 1.2, hiA: 1.4, hold: 0.022, tauHi: 0.055, grains: 80, wet: 0.45 },
+  arrow:  { len: 0.26, low: 260, f0: 380, f1: 150, tone: 0.6, body: 3.4, tauLow: 0.032, mid: 1700, hi: 3400, top: 5000, midA: 0.9, hiA: 0.9, hold: 0.006, tauHi: 0.02, grains: 24, wet: 0.3 },
+};
+const HIT_TAKES = 4;          // สุ่มไว้ชนิดละ 4 แบบ ยิงรัวแล้วไม่ซ้ำจนฟังเป็นเครื่อง
+const hitTakes = {};          // ชนิด → [AudioBuffer]
+function makeHitSamples(P, sr) {
+  const n = Math.ceil(sr * P.len), out = new Float32Array(n), R = Math.random;
+  const band = (fc, q) => {   // ตัวกรอง band-pass
+    let a = 0, b = 0;
+    const g = 2 * Math.sin(Math.PI * fc / sr), d = 1 / q;
+    return (x) => { a += g * b; b += g * (x - a - d * b); return b; };
+  };
+  const low = band(P.low * (0.9 + R() * 0.2), 1.1), mid = band(P.mid * (0.85 + R() * 0.3), 0.7), hi = band(P.hi * (0.85 + R() * 0.3), 0.6);
+  const k = 1 - Math.exp(-2 * Math.PI * P.top / sr);
+  let ph = 0, rough = 1, next = 0, r1 = 1, q1 = 0, q2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = R() * 2 - 1;
+    if (--next <= 0) { next = sr * (0.0006 + R() * 0.0022); rough = 0.15 + R() * R() * 1.6; }
+    r1 += (rough - r1) * 0.06;
+    ph += 2 * Math.PI * (P.f1 + (P.f0 - P.f1) * Math.exp(-t / 0.012)) / sr;
+    q1 += k * (mid(w) * P.midA + hi(w) * P.hiA - q1); q2 += k * (q1 - q2);
+    out[i] = (Math.sin(ph) * P.tone + low(w) * P.body) * Math.min(1, t / 0.002) * Math.exp(-t / P.tauLow)
+      + q2 * r1 * Math.min(1, t / 0.0012) * (t < P.hold ? 1 : Math.exp(-(t - P.hold) / P.tauHi));
+  }
+  for (let j = 0; j < P.grains; j++) {
+    const t0 = 0.006 + Math.pow(R(), 1.5) * P.len * 0.62, f = 400 * Math.pow(7, R()), tau = 0.0015 + R() * 0.005, up = (R() - 0.3) * 60;
+    const a = P.wet * (0.25 + R() * R()) * Math.exp(-t0 / (P.len * 0.4)), s = Math.floor(t0 * sr), m = Math.min(n - s, Math.floor(tau * 6 * sr));
+    let p = R() * 6;
+    for (let i = 0; i < m; i++) {
+      const u = i / sr;
+      p += 2 * Math.PI * f * (1 + up * u) / sr;
+      out[s + i] += a * Math.sin(p + (R() - 0.5) * 1.6) * Math.min(1, u / 0.0006) * Math.exp(-u / tau);
+    }
+  }
+  let peak = 0;
+  for (const x of out) peak = Math.max(peak, Math.abs(x));
+  for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / peak * 1.8) / Math.tanh(1.8) * Math.min(1, (n - i) / (sr * 0.03));
+  return out;
+}
+function hitTake(kind, i) {
+  const list = hitTakes[kind] || (hitTakes[kind] = []);
+  if (!list[i]) {
+    const data = makeHitSamples(HIT_SOUND[kind], AC.sampleRate);
+    list[i] = AC.createBuffer(1, data.length, AC.sampleRate);
+    list[i].getChannelData(0).set(data);
+  }
+  return list[i];
+}
+// สร้างเสียงไว้ก่อนตั้งแต่เริ่มเกม ทีละชิ้น จะได้ไม่กระตุกตอนยิงนัดแรก
+function warmHitSounds() {
+  try {
+    AC = AC || newAudioCtx();
+    Object.keys(HIT_SOUND).forEach((kind, a) => {
+      for (let i = 0; i < HIT_TAKES; i++) setTimeout(() => { try { hitTake(kind, i); } catch (e) {} }, 300 + (a * HIT_TAKES + i) * 60);
+    });
+  } catch (e) {}
+}
+function playHitSound(kind, vol) {
+  try {
+    AC = AC || newAudioCtx();
+    if (AC.state === "suspended") AC.resume();
+    const src = AC.createBufferSource(), g = AC.createGain();
+    src.buffer = hitTake(kind, Math.floor(Math.random() * HIT_TAKES));
+    src.playbackRate.value = 0.93 + Math.random() * 0.14;
+    g.gain.value = vol;
+    src.connect(g); g.connect(AC.destination);
+    src.start();
+  } catch (e) {}
+}
 const sfx = {
   shoot:   () => beep(600, 0.12, "square", 0.1, 500),
   gun:     () => { noiseBurst(0.28, 0.5, 300, 6000); beep(150, 0.18, "triangle", 0.35, -110); beep(60, 0.3, "sine", 0.3, -40); },
@@ -55,6 +129,7 @@ const sfx = {
   damage:  () => { beep(90, 0.4, "sawtooth", 0.2, -50); beep(55, 0.5, "triangle", 0.18, -30); },
   over:    () => { beep(220, 0.5, "sawtooth", 0.15, -180); setTimeout(() => beep(140, 0.7, "sawtooth", 0.15, -100), 250); },
   click:   () => beep(440, 0.05, "square", 0.06),
+  bulletHit: (kind = "bullet", vol = 0.55) => playHitSound(kind, vol),   // กระสุน/ลูกธนูถึงตัวซอมบี้
   // weapon-specific sounds
   bowShot: () => { beep(800, 0.08, "sine", 0.18, -400); noiseBurst(0.06, 0.15, 1000, 3000); },
   bowMiss: () => { noiseBurst(0.12, 0.08, 400, 1200); beep(300, 0.15, "sine", 0.06, -200); },
@@ -226,7 +301,7 @@ function pickVoice(lang) {
 }
 
 function duckMusic(on, safetyMs = 6000) {
-  if (!music.master || !AC) return;
+  if (!music.master || !AC || music.held) return;   // พักเกมอยู่ = เพลงต้องเงียบ
   music.master.gain.setTargetAtTime(on && !muted ? 0.2 : muted ? 0 : 1, AC.currentTime, 0.05);
   clearTimeout(speechDuckTimer);
   speechDuckTimer = on && safetyMs > 0 ? setTimeout(() => duckMusic(false), safetyMs) : null;
@@ -1212,7 +1287,7 @@ const music = {
   },
   crash(t, vol) { this.nz(t, 0.7, vol * 0.4, { freq: 3200, pan: -0.25 }); this.bell(t, 1046, vol * 0.16); },
   setMuted(m) {
-    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.getAC().currentTime, 0.01);
+    if (this.master && !this.held) this.master.gain.setTargetAtTime(m ? 0 : 1, this.getAC().currentTime, 0.01);
   },
   // ---- เปลี่ยนเพลง: ตัดหางเสียงของเพลงเก่า ไม่ให้ล้นไปซ้อนเพลงใหม่ ----
   // โน้ตอย่าง pad/bass ข้ามสเต็ปได้ (pad ยาว ~15 สเต็ป) ถ้าปล่อยไว้จะดังทับเพลงถัดไป
@@ -1363,6 +1438,7 @@ const music = {
   start(themeName) {
     if (themeName && themeName !== this.themeName) this.stop(); // สลับโหมด: รีสตาร์ทลูปให้ใช้เพลย์ลิสต์ใหม่
     if (this.playing) return;
+    this.unhold();
     if (themeName) this.themeName = themeName;
     this.songs = MUSIC_THEMES[this.themeName] || MUSIC_THEMES.meteor;
     this.order = shuffle([...this.songs.keys()]);
@@ -1371,6 +1447,9 @@ const music = {
     const ac = this.getAC();
     this.syncDelay(); // graph เพิ่งถูกสร้างใน getAC() — ตั้งดีเลย์ให้ตรงจังหวะเพลงแรกด้วย
     this.setIntensity(this.baseIntensity); // เริ่มที่ความเข้มข้นฐานของโหมด (adaptive จะขยับต่อตามเกม)
+    this.run(ac);
+  },
+  run(ac) {
     this.playing = true;
     this.nextTime = ac.currentTime + 0.1;
     this.timer = setInterval(() => {
@@ -1383,7 +1462,28 @@ const music = {
       if (this.voices.length) this.voices = this.voices.filter((v) => v.until > ac.currentTime);
     }, 30);
   },
+  // พักเกม: เงียบทันที (หรี่ master ด้วย เพราะกลองกับหางดีเลย์ที่ตั้งเวลาไว้ล่วงหน้าไม่ได้อยู่ใน voices)
+  // แล้ว resume() เล่นเพลงเดิมต่อจากสเต็ปที่ค้างไว้ — ถ้าออกจากเกมหรือเริ่มเกมใหม่ระหว่างพัก stop()/start() ล้างสถานะให้เอง
+  held: false,
+  pause() {
+    if (!this.playing) return;
+    this.stop();
+    this.held = true;
+    if (this.master) this.master.gain.setTargetAtTime(0, AC.currentTime, 0.02);
+  },
+  resume() {
+    if (!this.held) return;
+    const ac = this.getAC();
+    this.unhold();
+    this.run(ac);
+  },
+  unhold() {
+    if (!this.held) return;
+    this.held = false;
+    if (this.master) this.master.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, 0.02);
+  },
   stop() {
+    this.unhold();
     this.playing = false;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;

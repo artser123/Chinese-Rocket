@@ -1,40 +1,53 @@
 "use strict";
 /* ================= Meteors ================= */
-/* ต.ค. 2026 รอบ 2 — สวยขึ้นแต่ยังลื่น: ทุกอย่างที่ละเอียดถูก "อบ" เป็นภาพไว้ครั้งเดียว
-   - mSky (ท้องฟ้า เนบิวลา ทางช้างเผือก ดาวนิ่ง ดาวเคราะห์มีวงแหวน แสงขอบฟ้า vignette — สีตามระดับ HSK)
-     และ mBase (สันเขา โดม/อาคารมีไฟ หอปล่อยจรวด ฐานยิง พื้นมีหลุม) อบใหม่เฉพาะตอน resize/เริ่มเกม
-   - sprite: ดาว/แสงฟุ้ง/ควัน/เปลวไฟ/หางไฟ/ตัวจรวด/เศษหิน สร้างครั้งเดียวต่อความละเอียด (DPR)
-   - ก้อนหิน + ป้ายพินอิน อบต่อลูกตอนเกิด (หมุนตอน blit)
-   ต่อเฟรมจึงมีแค่ drawImage: เต็มจอ 1 ครั้ง (ท้องฟ้า) + แถบฐานล่าง + sprite เล็ก ๆ
+/* ธ.ค. 2026 — ภาพทั้งหมดปั้นด้วย Blender (tools/meteor_sprites/) แล้วเรนเดอร์เป็นสไปรต์ไว้ก่อน:
+   อุกกาบาตมีหน้า 4 แบบ + เปลวไฟ 8 เฟรม, จรวดหน้ายิ้ม, แพนด้านักบินอวกาศ, ฐานยิงบนดาว 7 ดวง (ตามระดับ HSK)
+   ข้อมูลเฟรมอยู่ใน METEOR_ART (data/meteor_sprites.js)
+   - mSky (ไล่สี เนบิวลา ดาวนิ่ง ดาวเคราะห์ vignette) และ mBase (พื้นดาว + ฐาน) อบเป็นภาพขนาดจอ
+     ใหม่เฉพาะตอน resize/เริ่มเกม/รูปโหลดเสร็จ → ต่อเฟรมมีแต่ drawImage
    ห้ามกลับไปใช้ shadowBlur / filter / สร้าง gradient ใหม่ / bloom() ในลูปต่อเฟรม
    และห้ามเพิ่มการวาดเต็มจอเกิน 2 ชั้นต่อเฟรม (GPU มือถือติด fill-rate) */
+const MA = typeof METEOR_ART === "undefined" ? null : METEOR_ART;
 
-/* ---- ธีมสีฉากตามระดับ HSK (1 → 7-9: ฟ้าอมเขียว → น้ำเงิน → ม่วง → ชมพู → ส้ม → แดง → ทอง) ---- */
-const M_THEMES = [
-  { top: "#020c16", bot: "#0b2a3a", neb: ["40,200,190", "60,130,230", "120,90,220"], pl: ["#9ff0e0", "#2f8f8a", "#0c2a30"], ring: "170,255,230", ground: ["#16343c", "#08161c"] },
-  { top: "#03051a", bot: "#141b45", neb: ["70,90,235", "40,160,240", "150,80,220"], pl: ["#b4cfff", "#4067c0", "#101c4a"], ring: "180,205,255", ground: ["#1c2450", "#0a1030"] },
-  { top: "#06041a", bot: "#24134a", neb: ["130,70,230", "200,80,200", "60,90,220"], pl: ["#dcc4ff", "#7a4ac8", "#231048"], ring: "220,190,255", ground: ["#261a52", "#0f0a2a"] },
-  { top: "#0b0418", bot: "#3a0f3c", neb: ["220,60,170", "130,60,220", "255,110,130"], pl: ["#ffc4e4", "#c04a8e", "#3a0e30"], ring: "255,200,230", ground: ["#3a1a46", "#150820"] },
-  { top: "#0f0510", bot: "#3d1426", neb: ["255,100,60", "200,40,110", "255,170,70"], pl: ["#ffd29c", "#d0703a", "#3e1608"], ring: "255,215,170", ground: ["#3e1e2a", "#160a10"] },
-  { top: "#110409", bot: "#46101c", neb: ["255,50,70", "170,30,120", "255,130,40"], pl: ["#ffa898", "#c0382c", "#3e0a08"], ring: "255,190,170", ground: ["#40141e", "#16060a"] },
-  { top: "#0a0806", bot: "#2e2410", neb: ["255,200,80", "210,120,40", "130,100,230"], pl: ["#fff0b0", "#c8a040", "#3a2a08"], ring: "255,235,170", ground: ["#33281a", "#120d06"] },
-];
-function meteorTheme() {
+/* ---- ดาวตามระดับ HSK (1 → 7-9) ---- */
+const M_WORLDS = ["moon", "ice", "mushroom", "candy", "desert", "volcano", "palace"];
+function meteorWorld() {
   const n = parseInt(currentLevel, 10);
   const i = Number.isFinite(n) ? n - 1 : [...String(currentLevel)].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-  return M_THEMES[((i % M_THEMES.length) + M_THEMES.length) % M_THEMES.length];
+  return M_WORLDS[((i % M_WORLDS.length) + M_WORLDS.length) % M_WORLDS.length];
 }
 
 /* ---- ชนิดอุกกาบาต (หน้าตาเท่านั้น — คะแนน/ความเร็วเหมือนกันทุกชนิด) ---- */
 const M_TYPES = [
-  { id: "rock", w: 0.6, body: ["#b08458", "#5e3a24", "#26150c"], trail: "255,150,50", halo: "255,140,50", spark: "#ffaa33", debris: ["#7a5034", "#4e3020"] },
-  { id: "ice", w: 0.25, body: ["#effaff", "#76b8de", "#1c4466"], trail: "120,210,255", halo: "110,200,255", spark: "#9fe6ff", debris: ["#cdeeff", "#5a9fc8"] },
-  { id: "magma", w: 0.15, body: ["#74342a", "#2e120c", "#120403"], crack: "#ffb347", trail: "255,90,30", halo: "255,80,30", spark: "#ff7a2a", debris: ["#4a2018", "#ff8a3a"] },
+  { id: "rock", w: 0.45, halo: "255,140,50", spark: "#ffaa33", tag: "#ffb35c" },
+  { id: "ice", w: 0.2, halo: "110,200,255", spark: "#9fe6ff", tag: "#8fdcff" },
+  { id: "magma", w: 0.17, halo: "255,80,30", spark: "#ff7a2a", tag: "#ff8a4a" },
+  { id: "crystal", w: 0.18, halo: "200,90,255", spark: "#d98aff", tag: "#dc9bff" },
 ];
 function pickMeteorType() {
   let r = Math.random();
   for (const t of M_TYPES) if ((r -= t.w) < 0) return t;
   return M_TYPES[0];
+}
+
+/* ---- ขนาดตามจอ: mU = ฐาน/จรวด/แพนด้า (px ต่อ 1/100 เมตรของโมเดล), mR = อุกกาบาต ---- */
+let mU = 1, mR = 1;
+function meteorFitScale() {
+  const gy = groundY();
+  mU = Math.max(0.55, Math.min(0.75 + W / 1000, gy / 330, 1.65));
+  mR = Math.max(gy < 260 ? 0.8 : 1, Math.min(W / 560, gy / 480, 1.35));
+}
+const mGroundLine = () => groundY() - 20 * mU;   // เส้นที่ฐานยิงกับแพนด้ายืน (z = 0 ของโมเดล)
+
+function meteorLoadArt() {
+  if (!MA) return;
+  for (const s of [MA.meteors.src, MA.flames.src, MA.kit.src, MA.panda.src]) crImg(s);
+  M_BOOM.forEach((s) => crImg(s));
+}
+function meteorLoadWorld() {
+  if (!MA) return;
+  const w = MA.worlds[meteorWorld()];
+  for (const s of [w.ground[0], w.planet[0]]) crImg(s, () => { meteorStaticsDirty = true; });
 }
 
 // อุกกาบาตตกทีละก้อน: ก้อนใหม่เกิดได้เมื่อก้อนบนสุดตกลงมาไกลพอ (ไม่เกิดซ้อน/ติดกัน)
@@ -52,170 +65,66 @@ function spawnMeteor() {
   ctx.font = `700 16px sans-serif`;
   const tw = Math.max(ctx.measureText(w[1]).width, 28);
   const r = Math.max(26, tw / 2 + 12);
+  const vr = Math.max(34, r) * mR;                 // รัศมีที่วาด (r ใช้คิดระยะ/การชนเหมือนเดิม)
+  const type = pickMeteorType();
+  const label = makeMeteorLabelSprite(w[1], Math.min(26, Math.max(15, r * 0.52)) * mR, Math.min(W * 0.86, vr * 2.5), type.tag);
   // ก้อนใหม่ห้ามเร็วกว่าก้อนก่อนหน้า ไม่อย่างนั้นจะไล่ทันจนระยะห่างหายไป
   let speed = fallSpeed() * rand(0.9, 1.1);
   for (const o of meteors) speed = Math.min(speed, o.speed);
   // เลี่ยงตำแหน่งแนวนอนเดียวกับก้อนล่าสุด
   const last = meteors[meteors.length - 1];
-  let x = rand(r + 6, W - r - 6);
-  for (let k = 0; k < 6 && last && Math.abs(x - last.x) < Math.min(W * 0.25, 140); k++) x = rand(r + 6, W - r - 6);
-  const m = {
-    word: w,
-    type: pickMeteorType(),
+  const edge = Math.min(W / 2, Math.max(vr, label.w / 2) + 6);
+  let x = rand(edge, W - edge);
+  for (let k = 0; k < 6 && last && Math.abs(x - last.x) < Math.min(W * 0.25, 140); k++) x = rand(edge, W - edge);
+  meteors.push({
+    word: w, type, x, y: -r - 20, r, vr, speed, label,
     seed: Math.floor(Math.random() * 1e9),
-    x,
-    y: -r - 20,
-    r: r,
-    verts: Array.from({ length: 11 }, () => rand(0.74, 1.12)),
-    speed,
+    face: Math.random() < 0.6 ? 0 : 1,             // 0 = หน้าบึ้ง, 1 = หน้าแลบลิ้น (2 = ตกใจ ตอนโดนเล็ง)
+    flip: Math.random() < 0.5,
     wobble: rand(0, 6.28),
-    rot: rand(0, 6.28),
     ember: rand(0, 0.08),
-  };
-  // รูปทรงหิน (รวมเงาเบลอ/ผิว/หลุม) และป้ายพินอินไม่เปลี่ยนตลอดชีวิตของลูกนี้
-  // → pre-render เป็น sprite ครั้งเดียว แทนการ shadowBlur + strokeText ทุกเฟรม
-  m.rock = makeMeteorRockSprite(m);
-  m.label = makeMeteorLabelSprite(w[1], Math.max(15, r * 0.52));
-  meteors.push(m);
+  });
   return true;
 }
 
-// path หินแบบมน (quadratic ผ่านจุดกึ่งกลาง) จากรัศมีสุ่มรอบวง
-function meteorRockPath(R, verts) {
-  const n = verts.length, pts = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.28;
-    pts.push([Math.cos(a) * R * verts[i], Math.sin(a) * R * verts[i]]);
-  }
-  const p = new Path2D();
-  const mid = (i) => { const a = pts[i % n], b = pts[(i + 1) % n]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-  const m0 = mid(n - 1);
-  p.moveTo(m0[0], m0[1]);
-  for (let i = 0; i < n; i++) { const m = mid(i); p.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); }
-  p.closePath();
-  return p;
-}
-
-// sprite ของก้อนหิน (เบกที่ rot=0 แล้วค่อยหมุนตอน blit)
-function makeMeteorRockSprite(m) {
-  const R = m.r, T = m.type, dpr = DPR, rr = seededRng(m.seed);
-  const margin = Math.ceil(R * 1.0); // เผื่อเงาเบลอ 0.7R + offset 0.18R
-  const size = Math.ceil(R * 1.15 + margin) * 2;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = Math.ceil(size * dpr);
-  const c2 = cv.getContext("2d");
-  c2.scale(dpr, dpr);
-  c2.translate(size / 2, size / 2);
-  const path = meteorRockPath(R, m.verts);
-  // ตัวหิน + เงาตกกระทบ
-  c2.save();
-  const body = c2.createRadialGradient(-R * 0.35, -R * 0.35, R * 0.1, 0, 0, R * 1.1);
-  body.addColorStop(0, T.body[0]); body.addColorStop(0.55, T.body[1]); body.addColorStop(1, T.body[2]);
-  c2.shadowColor = "rgba(0,0,0,.6)";
-  c2.shadowBlur = R * 0.7;
-  c2.shadowOffsetY = R * 0.18;
-  c2.fillStyle = body;
-  c2.fill(path);
-  c2.restore();
-  c2.save();
-  c2.clip(path);
-  // ผิวหินเป็นเม็ด
-  for (let i = 0, n = Math.round(R * 1.6); i < n; i++) {
-    const a = rr() * 6.28, d = rr() * R;
-    c2.fillStyle = rr() < 0.5 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.2)";
-    c2.fillRect(Math.cos(a) * d, Math.sin(a) * d, 1 + rr() * 2, 1 + rr() * 2);
-  }
-  // หลุม: วงมืด + ขอบล่างขวาสว่าง (แสงมาจากซ้ายบน)
-  for (let i = 0, n = 3 + Math.floor(rr() * 3); i < n; i++) {
-    const a = rr() * 6.28, d = rr() * R * 0.62, cr = R * (0.09 + rr() * 0.14);
-    const x = Math.cos(a) * d, y = Math.sin(a) * d;
-    c2.fillStyle = "rgba(0,0,0,.3)";
-    c2.beginPath(); c2.arc(x, y, cr, 0, 6.28); c2.fill();
-    c2.strokeStyle = "rgba(255,255,255,.18)";
-    c2.lineWidth = Math.max(1, cr * 0.28);
-    c2.beginPath(); c2.arc(x, y, cr * 0.9, 0.15, 1.95); c2.stroke();
-  }
-  if (T.id === "ice") {
-    // ผลึกน้ำแข็ง: เส้นรอยแยกบาง ๆ + จุดสะท้อนแสง
-    c2.strokeStyle = "rgba(255,255,255,.4)"; c2.lineWidth = 1.2;
-    for (let i = 0; i < 4; i++) {
-      const a = rr() * 6.28;
-      c2.beginPath(); c2.moveTo(Math.cos(a) * R * 0.15, Math.sin(a) * R * 0.15);
-      c2.lineTo(Math.cos(a + 0.3) * R * 0.95, Math.sin(a + 0.3) * R * 0.95); c2.stroke();
-    }
-    c2.fillStyle = "rgba(255,255,255,.55)";
-    c2.beginPath(); c2.ellipse(-R * 0.38, -R * 0.42, R * 0.2, R * 0.1, -0.6, 0, 6.28); c2.fill();
-  }
-  // เงาด้านมืด (ขวาล่าง)
-  const sh = c2.createRadialGradient(-R * 0.45, -R * 0.45, R * 0.5, -R * 0.2, -R * 0.2, R * 1.6);
-  sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.5)");
-  c2.fillStyle = sh;
-  c2.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
-  if (T.crack) {
-    // แมกมา: รอยแตกเรืองแสง (shadowBlur จ่ายครั้งเดียวตอนอบ)
-    c2.globalCompositeOperation = "lighter";
-    c2.strokeStyle = T.crack; c2.shadowColor = T.crack; c2.shadowBlur = R * 0.3;
-    c2.lineWidth = Math.max(1.4, R * 0.07); c2.lineJoin = "round";
-    for (let i = 0; i < 4; i++) {
-      let a = rr() * 6.28, d = R * 0.1;
-      c2.beginPath(); c2.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-      for (let k = 0; k < 3; k++) { a += (rr() - 0.5) * 0.9; d += R * (0.2 + rr() * 0.15); c2.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
-      c2.stroke();
-    }
-  }
-  c2.restore();
-  // ขอบร้อนจากการเสียดสีบรรยากาศ (ซ้ายบน)
-  c2.save();
-  c2.globalCompositeOperation = "lighter";
-  const rim = c2.createLinearGradient(-R, -R, R * 0.4, R * 0.4);
-  rim.addColorStop(0, `rgba(${T.halo},.7)`); rim.addColorStop(1, `rgba(${T.halo},0)`);
-  c2.strokeStyle = rim;
-  c2.lineWidth = Math.max(1.5, R * 0.08);
-  c2.stroke(path);
-  c2.restore();
-  return { cv, size };
-}
-
-// sprite ของป้ายพินอิน (ข้อความ/ขนาดคงที่ต่อลูก — เดิม strokeText+เงาเบลอใหม่ทุกเฟรม)
-function makeMeteorLabelSprite(text, fontPx) {
-  const dpr = DPR;
-  const font = `700 ${fontPx}px sans-serif`;
+// ป้ายพินอินบนท้องอุกกาบาต (ข้อความ/ขนาดคงที่ต่อลูก → อบครั้งเดียว): พื้นเข้ม ขอบสีตามชนิด อ่านออกทุกพื้นหลัง
+function makeMeteorLabelSprite(text, fontPx, maxW, color) {
+  const dpr = DPR, fam = '"Noto Sans", "Noto Sans Thai", sans-serif';
   const probe = document.createElement("canvas").getContext("2d");
-  probe.font = font;
-  const tw = probe.measureText(text).width;
-  const w = Math.ceil(tw + fontPx * 1.2);
-  const h = Math.ceil(fontPx * 2.2);
+  probe.font = `700 ${fontPx}px ${fam}`;
+  let tw = probe.measureText(text).width;
+  const room = maxW - fontPx;
+  if (tw > room) { fontPx *= room / tw; tw = room; }
+  const bw = tw + fontPx, bh = fontPx * 1.52, pad = 4;
+  const w = Math.ceil(bw + pad * 2), h = Math.ceil(bh + pad * 2);
   const cv = document.createElement("canvas");
   cv.width = Math.ceil(w * dpr);
   cv.height = Math.ceil(h * dpr);
   const c2 = cv.getContext("2d");
   c2.scale(dpr, dpr);
-  c2.font = font;
-  c2.textAlign = "center";
-  c2.textBaseline = "middle";
-  c2.shadowColor = "rgba(0,0,0,.65)";
-  c2.shadowBlur = 5;
-  c2.shadowOffsetY = 1;
-  c2.lineWidth = 4;
-  c2.strokeStyle = "rgba(0,0,0,.85)";
-  c2.strokeText(text, w / 2, h / 2);
-  c2.fillStyle = "#ffe9b0";
-  c2.fillText(text, w / 2, h / 2);
+  c2.beginPath();
+  c2.roundRect ? c2.roundRect(pad, pad, bw, bh, bh / 2) : c2.rect(pad, pad, bw, bh);
+  c2.fillStyle = "rgba(14,10,38,.88)"; c2.fill();
+  c2.lineWidth = Math.max(1.6, fontPx * 0.11); c2.strokeStyle = color; c2.stroke();
+  c2.font = `700 ${fontPx}px ${fam}`;
+  c2.textAlign = "center"; c2.textBaseline = "middle";
+  c2.fillStyle = "#ffffff";
+  c2.fillText(text, w / 2, h / 2 + fontPx * 0.05);
   return { cv, w, h };
 }
 
 function hitGround(m, idx) {
   meteors.splice(idx, 1);
+  meteorCrash(m);
+  if (mEndT > 0) return;                           // จบเกมแล้ว: ลูกที่ค้างบนฟ้าตกให้เห็นเฉย ๆ
   combo = 0;
   lives--;
   music.setIntensity(1 - lives / 3); // เลือดน้อยลง = ดนตรีเข้มข้นขึ้น
-  shakeT = 0.45;
   sfx.damage();
-  explosion(m.x, groundY() - 6, "#ff5030", 30);
-  meteorDebris(m.x, groundY() - 10, m.type, 5, true);
+  mPandaDo(lives <= 0 ? "lose" : "hurt");
   updateHUD();
   ensurePlayable();
-  if (lives <= 0) endGame();
+  if (lives <= 0) mEndT = M_END;                   // ให้เห็นแรงระเบิดกับแพนด้าก่อนขึ้นหน้าจบเกม
 }
 
 /* ================= Options (rocket buttons) ================= */
@@ -257,7 +166,7 @@ function renderOptions() {
 }
 
 function fireOption(i) {
-  if (!running || paused) return;
+  if (!running || paused || mEndT > 0) return;
   const now = performance.now();
   if (now < stunUntil) return;
   const w = options[i];
@@ -279,19 +188,20 @@ function fireOption(i) {
     sfx.shoot();
     setTimeout(() => sfx.boom(), 160);
     // จุดควบคุมสุ่ม → เส้นทางโค้ง Bézier (ไม่ใช่แนวตรง) แต่ยังพุ่งเข้าเป้าหมายเดิม
-    const x1 = baseX(), y1 = baseY() - 40;
+    const x1 = baseX(), y1 = mGroundLine() - 60 * mU;
     const dx = m.x - x1, dy = m.y - y1;
     const dist = Math.hypot(dx, dy) || 1;
-    const off = Math.min(rand(0.3, 0.65) * dist, 220) * (Math.random() < 0.5 ? -1 : 1);
+    const off = Math.min(rand(0.25, 0.55) * dist, 200) * (Math.random() < 0.5 ? -1 : 1);
     missiles.push({
       x1, y1, x2: m.x, y2: m.y,
       cx: (x1 + m.x) / 2 + (-dy / dist) * off,
       cy: (y1 + m.y) / 2 + (dx / dist) * off - rand(10, 60),
-      t: 0, trail: [], type: m.type,
+      t: 0, trail: [], type: m.type, m,
     });
-    explosion(baseX(), baseY() - 46, "#9fd0ff", 6);   // muzzle flash
-    mRecoil = 1;
-    floaters.push({ x: m.x, y: m.y, text: "+" + pts, age: 0, life: 0.9, color: "#ffd76a" });
+    mRise = 0;                                      // ฐานว่าง → ลำใหม่ค่อย ๆ โผล่
+    mPandaDo("fire");
+    mFireball(baseX(), mGroundLine() - 6 * mU, 15 * mU, 4);
+    floaters.push({ x: m.x, y: m.y - m.vr, text: "+" + pts, age: 0, life: 0.9, color: "#ffd76a" });
     showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`);
     speakWordHit(w);
     optBtns[i].classList.add("flash-right");
@@ -325,16 +235,20 @@ canvas.addEventListener("click", (e) => {
   const r = canvas.getBoundingClientRect();
   const x = (e.clientX - r.left) * W / Math.max(1, r.width);
   const y = (e.clientY - r.top) * H / Math.max(1, r.height);
-  const target = [...meteors].reverse().find((m) => Math.hypot(x - m.x, y - m.y) <= Math.max(28, m.r * 2.2));
+  const target = [...meteors].reverse().find((m) => Math.hypot(x - m.x, y - m.y) <= Math.max(28, m.vr * 1.5));
   if (target) crOpenCanvasTextBubble(target.word[0], e.clientX, e.clientY);
 });
 
 
 /* ================= Effects ================= */
 // อนุภาค: จำกัดจำนวน + ใช้ object ซ้ำ (free list) ไม่สร้างใหม่ทุกครั้ง → GC ไม่สะดุดกลางเกม
-const M_MAX_PARTICLES = 240;
+const M_MAX_PARTICLES = 200;
+const M_BOOM = ["sprites/bomb/fire-a.webp", "sprites/bomb/fire-b.webp", "sprites/bomb/smoke.webp"];   // ไฟ-ควันสมจริงชุดเดียวกับเกมปลดระเบิด
+const M_END = 1.8, M_RISE = 0.3;                   // วินาทีก่อนขึ้นหน้าจบเกม / จรวดลำใหม่โผล่จากฐาน
+const M_PANDA_T = { fire: 0.6, hurt: 0.8, lose: 1.9 };
 const mPartFree = [];
-let mDebris = [], mFlashes = [], mRecoil = 0;
+let mDebris = [], mFlashes = [], mPuffs = [], mRise = 1, mEndT = 0, mClock = 0;
+let mPanda = { a: "idle", t: 0 }, mDecor = null, mDecorWait = 6;
 function mAddParticle(x, y, vx, vy, life, color, r, g = 200) {
   if (particles.length >= M_MAX_PARTICLES) return;
   const p = mPartFree.pop() || {};
@@ -345,34 +259,59 @@ function mAddParticle(x, y, vx, vy, life, color, r, g = 200) {
 function mAddFlash(x, y, size, life = 0.22) {
   mFlashes.push({ x, y, size, age: 0, life });
 }
+function mPandaDo(a) {
+  if (mPanda.a === "lose") return;
+  mPanda = { a, t: 0 };
+}
 function meteorResetFx() {
-  mDebris = []; mFlashes = []; mRecoil = 0;
+  mDebris = []; mFlashes = []; mPuffs = []; mRise = 1; mEndT = 0;
+  mPanda = { a: "idle", t: 0 }; mDecor = null; mDecorWait = rand(4, 9);
 }
 
 function explosion(x, y, color, n) {
-  rings.push({ x, y, r: 10, max: rand(70, 100), age: 0, life: 0.4, color });
-  mAddFlash(x, y, 46, 0.14);
+  rings.push({ x, y, r: 10, max: rand(70, 100) * mR, age: 0, life: 0.4, color });
   for (let i = 0; i < n; i++) {
-    const a = rand(0, 6.28), sp = rand(40, 240);
+    const a = rand(0, 6.28), sp = rand(40, 260) * mR;
     mAddParticle(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.4, 0.9), color, rand(1.5, 4));
   }
 }
-// เศษหินแตกกระจาย (sprite ชิ้นเล็กหมุนตกตามแรงโน้มถ่วง)
-function meteorDebris(x, y, type, n, up = false) {
+// เศษอุกกาบาตแตกกระจาย (ชิ้นภาพจาก Blender หมุนตกตามแรงโน้มถ่วง)
+function meteorDebris(x, y, type, n, size, up = false) {
   for (let i = 0; i < n; i++) {
-    const a = up ? rand(-2.8, -0.35) : rand(0, 6.28), sp = rand(90, 260);
+    const a = up ? rand(-2.8, -0.35) : rand(0, 6.28), sp = rand(110, 300) * mR;
     mDebris.push({
-      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
-      rot: rand(0, 6.28), vr: rand(-9, 9), size: rand(7, 14),
-      spr: pick(type.debrisSpr), age: 0, life: rand(0.7, 1.1),
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+      rot: rand(0, 6.28), vr: rand(-9, 9), size: size * rand(0.16, 0.34),
+      kit: `chunk_${type.id}_${i % 3}`, age: 0, life: rand(0.8, 1.2),
     });
   }
 }
-// จรวดชนอุกกาบาต: แสงวาบ + วงคลื่น + สะเก็ดไฟสีตามชนิด + เศษหิน
-function meteorBurst(x, y, type) {
-  explosion(x, y, type.spark, 36);
-  mAddFlash(x, y, 120, 0.26);
-  meteorDebris(x, y, type, 6);
+// ลูกไฟ + ควันจริง: ไฟมาก่อน ควันตามหลังแล้วลอยขึ้น
+function mFireball(x, y, size, smoke = 4) {
+  for (let i = 0; i < smoke; i++) {
+    mPuffs.push({ img: M_BOOM[2], x: x + rand(-0.4, 0.4) * size, y: y + rand(-0.3, 0.3) * size, vx: rand(-26, 26), vy: rand(-50, -16),
+                  life: rand(0.7, 1.15), age: -0.10 - i * 0.03, r: size * rand(0.75, 1.15), rot: rand(0, 6), a: 0.62 });
+  }
+  for (let i = 0; i < 3; i++) {
+    mPuffs.push({ img: M_BOOM[i % 2], x: x + rand(-0.2, 0.2) * size, y: y + rand(-0.2, 0.2) * size, vx: rand(-16, 16), vy: rand(-28, 0),
+                  life: rand(0.32, 0.52), age: -i * 0.03, r: size * rand(1.0, 1.4), rot: rand(0, 6), a: 1 });
+  }
+}
+// จรวดชนอุกกาบาต: แสงวาบ + วงคลื่น + ไฟ + สะเก็ดสีตามชนิด + เศษหิน
+function meteorBurst(x, y, type, vr = 46) {
+  explosion(x, y, type.spark, 26);
+  mAddFlash(x, y, vr * 4.2, 0.26);
+  mFireball(x, y, vr * 1.3);
+  meteorDebris(x, y, type, 7, vr);
+}
+// อุกกาบาตกระแทกพื้น: แรงกว่า + ฝุ่นควันกองใหญ่ + จอสั่น
+function meteorCrash(m) {
+  const y = groundY() - 12 * mU;
+  shakeT = 0.45;
+  explosion(m.x, y, "#ff7a3a", 26);
+  mAddFlash(m.x, y, m.vr * 4.5, 0.24);
+  mFireball(m.x, y - m.vr * 0.3, m.vr * 1.25, 6);
+  meteorDebris(m.x, y, m.type, 7, m.vr, true);
 }
 
 // พลุบนหน้าจอที่เลื่อนได้ (เช่น เกมเขียนเป็นประโยค): ชั้น fixed เต็มจอ พลุจึงอยู่กลางจอที่มองเห็นเสมอ
@@ -414,21 +353,26 @@ function showToast(html, id = "toast", duration = 1800) {
 
 function updateHUD() {
   $("score").textContent = score;
-  $("lives").textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+  crLives($("lives"), lives);
   $("metProg").textContent = progPct(metDone.size, pool.length);
 }
 
 /* ================= ภาพที่อบไว้ (สร้างใหม่เมื่อ meteorStaticsDirty) ================= */
-let mSky = null, mBase = null, mSpr = null, mSprScale = 0;
+let mSky = null, mBase = null;
 const mSparkCache = new Map();
-const mCanvas = (w, h) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; };
+const mSpr = {
+  glowW: softSprite("255,255,255", 64), glowWarm: softSprite("255,180,90", 64), glowRed: softSprite("255,45,35", 64),
+  smoke: softSprite("200,208,230", 64), shadow: softSprite("6,4,24", 64), star: mStarSprite(),
+};
+for (const t of M_TYPES) t.haloSpr = softSprite(t.halo, 64);
 
 function meteorBuildStatics() {
   meteorStaticsDirty = false;
-  if (mSprScale !== DPR) { mSpr = mBuildSprites(); mSprScale = DPR; }
-  const gy = groundY(), th = meteorTheme();
-  mSky = mBuildSky(gy, th);
-  mBase = mBuildBase(gy, th);
+  meteorFitScale();
+  meteorLoadWorld();
+  mSky = mBuildSky(groundY());
+  mBase = mBuildBase(groundY());
+  $("toast").style.bottom = Math.round(H - mGroundLine() + 112 * mU) + "px";   // คำแปลลอยเหนือจรวด ไม่บังแพนด้า
 }
 
 // สะเก็ดไฟ: แกนขาว → สี → โปร่ง (แคชตามสี; สีที่ใช้มีไม่กี่สี)
@@ -436,7 +380,8 @@ function meteorBuildStatics() {
 function mSparkSprite(color) {
   let cv = mSparkCache.get(color);
   if (cv) return cv;
-  cv = mCanvas(32, 32);
+  cv = document.createElement("canvas");
+  cv.width = cv.height = 32;
   const c = cv.getContext("2d");
   const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, "rgba(255,255,255,.95)");
@@ -448,26 +393,9 @@ function mSparkSprite(color) {
   return cv;
 }
 
-function mBuildSprites() {
-  const S = {
-    glowW: softSprite("255,255,255", 64),
-    glowWarm: softSprite("255,180,90", 64),
-    glowRed: softSprite("255,45,35", 64),
-    smoke: softSprite("190,200,225", 64),
-    star: mStarSprite(),
-    flame: mFlameSprite(),
-    rocket: mRocketSprite(),
-  };
-  for (const t of M_TYPES) {
-    t.trailSpr = mTrailSprite(t.trail);
-    t.haloSpr = softSprite(t.halo, 64);
-    t.debrisSpr = [0, 1, 2, 3].map((i) => mDebrisSprite(t, i));
-  }
-  return S;
-}
-
 function mStarSprite() {
-  const cv = mCanvas(32, 32), c = cv.getContext("2d");
+  const cv = document.createElement("canvas"); cv.width = cv.height = 32;
+  const c = cv.getContext("2d");
   const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
   g.addColorStop(0, "rgba(255,255,255,1)");
   g.addColorStop(0.16, "rgba(235,242,255,.9)");
@@ -479,396 +407,199 @@ function mStarSprite() {
   return cv;
 }
 
-// หางไฟอุกกาบาต: หยดน้ำกลับหัว กว้างที่หัว (ล่าง) เรียวขึ้นบน + แกนร้อนสีอ่อน
-// จุดศูนย์กลางลูกอยู่ที่ y = 0.9 ของความสูง sprite
-function mTrailSprite(rgb) {
-  const w = 64, h = 192, cv = mCanvas(w, h), c = cv.getContext("2d");
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(0.55, `rgba(${rgb},.3)`); g.addColorStop(1, `rgba(${rgb},.85)`);
-  c.fillStyle = g;
-  c.beginPath(); c.moveTo(4, h * 0.9); c.quadraticCurveTo(w / 2, -h * 0.2, w - 4, h * 0.9);
-  c.quadraticCurveTo(w / 2, h + 8, 4, h * 0.9); c.fill();
-  const g2 = c.createLinearGradient(0, h * 0.35, 0, h);
-  g2.addColorStop(0, "rgba(255,240,210,0)"); g2.addColorStop(1, "rgba(255,248,225,.75)");
-  c.fillStyle = g2;
-  c.beginPath(); c.moveTo(w * 0.3, h * 0.9); c.quadraticCurveTo(w / 2, h * 0.25, w * 0.7, h * 0.9);
-  c.quadraticCurveTo(w / 2, h - 2, w * 0.3, h * 0.9); c.fill();
-  return cv;
-}
-
-// เปลวไฟเครื่องยนต์ (ชี้ลง): กว้างที่หัวฉีด (บน) → แหลมด้านล่าง
-function mFlameSprite() {
-  const w = 32, h = 96, cv = mCanvas(w, h), c = cv.getContext("2d");
-  const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, "rgba(255,240,170,.98)"); g.addColorStop(0.45, "rgba(255,140,40,.75)"); g.addColorStop(1, "rgba(255,60,10,0)");
-  c.fillStyle = g;
-  c.beginPath(); c.moveTo(2, 0); c.quadraticCurveTo(w * 0.2, h * 0.5, w / 2, h); c.quadraticCurveTo(w * 0.8, h * 0.5, w - 2, 0); c.fill();
-  c.fillStyle = "rgba(255,255,240,.85)";
-  c.beginPath(); c.moveTo(w * 0.3, 0); c.quadraticCurveTo(w / 2, h * 0.5, w * 0.7, 0); c.fill();
-  return cv;
-}
-
-// ตัวจรวดบนฐาน — origin (24, 72) ของ sprite = จุด (baseX, baseY) เดิม
-function mRocketSprite() {
-  const L = makeLayer(48, 64, DPR), c = L.c;
-  c.translate(24, 72);
-  // ครีบ (ด้านมืดขวา)
-  const fin = c.createLinearGradient(-18, 0, 18, 0);
-  fin.addColorStop(0, "#ff6a55"); fin.addColorStop(0.5, "#d63a2c"); fin.addColorStop(1, "#8a1c14");
-  c.fillStyle = fin;
-  c.beginPath(); c.moveTo(-9, -34); c.lineTo(-19, -14); c.lineTo(-17, -12); c.lineTo(-9, -16); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(9, -34); c.lineTo(19, -14); c.lineTo(17, -12); c.lineTo(9, -16); c.closePath(); c.fill();
-  // หัวฉีด
-  c.fillStyle = "#3a4058";
-  c.beginPath(); c.moveTo(-6, -16); c.lineTo(6, -16); c.lineTo(7, -11); c.lineTo(-7, -11); c.closePath(); c.fill();
-  // ลำตัวทรงกระบอก
-  const body = c.createLinearGradient(-10, 0, 10, 0);
-  body.addColorStop(0, "#d7deef"); body.addColorStop(0.3, "#ffffff"); body.addColorStop(0.75, "#b9c4e0"); body.addColorStop(1, "#7f8bb0");
-  c.fillStyle = body;
-  c.beginPath();
-  c.moveTo(0, -66);
-  c.quadraticCurveTo(10, -52, 9, -30); c.lineTo(9, -16); c.lineTo(-9, -16); c.lineTo(-9, -30);
-  c.quadraticCurveTo(-10, -52, 0, -66);
-  c.fill();
-  // เส้นแผ่นโลหะ + หมุด
-  c.strokeStyle = "rgba(60,70,110,.45)"; c.lineWidth = 1;
-  c.beginPath(); c.moveTo(-9, -24); c.lineTo(9, -24); c.moveTo(-9.5, -44); c.lineTo(9.5, -44); c.stroke();
-  c.fillStyle = "rgba(60,70,110,.5)";
-  for (const x of [-6, -2, 2, 6]) { c.beginPath(); c.arc(x, -20, 0.8, 0, 6.28); c.fill(); }
-  // หัวจรวด
-  const nose = c.createLinearGradient(-9, 0, 9, 0);
-  nose.addColorStop(0, "#ff7a62"); nose.addColorStop(0.35, "#ff5a44"); nose.addColorStop(1, "#a8241a");
-  c.fillStyle = nose;
-  c.beginPath();
-  c.moveTo(0, -66); c.quadraticCurveTo(9, -55, 9, -46); c.lineTo(-9, -46); c.quadraticCurveTo(-9, -55, 0, -66);
-  c.fill();
-  c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1.2;
-  c.beginPath(); c.moveTo(-3, -60); c.quadraticCurveTo(-6, -54, -6, -48); c.stroke();
-  // หน้าต่าง
-  c.fillStyle = "#28304f"; c.beginPath(); c.arc(0, -35, 6.2, 0, 6.28); c.fill();
-  const glass = c.createRadialGradient(-1.5, -37, 0.5, 0, -35, 4.5);
-  glass.addColorStop(0, "#d8f2ff"); glass.addColorStop(0.5, "#6fc4ff"); glass.addColorStop(1, "#2a5f9e");
-  c.fillStyle = glass; c.beginPath(); c.arc(0, -35, 4.3, 0, 6.28); c.fill();
-  c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.arc(-1.6, -36.8, 1.1, 0, 6.28); c.fill();
-  return L;
-}
-
-function mDebrisSprite(T, i) {
-  const s = 24, cv = mCanvas(s, s), c = cv.getContext("2d"), r = seededRng(977 + i * 131 + T.id.charCodeAt(0));
-  c.translate(s / 2, s / 2);
-  c.fillStyle = T.debris[i % 2];
-  c.beginPath();
-  const n = 5 + (i % 2);
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * 6.28, d = 5 + r() * 6;
-    k ? c.lineTo(Math.cos(a) * d, Math.sin(a) * d) : c.moveTo(Math.cos(a) * d, Math.sin(a) * d);
-  }
-  c.closePath(); c.fill();
-  c.strokeStyle = T.crack ? "rgba(255,180,80,.8)" : "rgba(255,255,255,.28)";
-  c.lineWidth = 1.2; c.stroke();
-  return cv;
-}
-
-/* ---- ท้องฟ้า (W × groundY) ---- */
-function mBuildSky(gy, th) {
+/* ---- ท้องฟ้า (W × groundY): ไล่สี + เนบิวลา + ทางช้างเผือก + ดาวนิ่ง + ดาวเคราะห์ของระดับนั้น ---- */
+function mBuildSky(gy) {
   const L = makeLayer(W, gy, DPR), c = L.c, r = seededRng(4242), big = Math.max(W, gy);
+  const w = MA ? MA.worlds[meteorWorld()] : { sky: ["#050722", "#141a4e", "#3b3f86"], neb: ["70,90,235", "120,80,220", "60,150,240"] };
   const sky = c.createLinearGradient(0, 0, 0, gy);
-  sky.addColorStop(0, th.top); sky.addColorStop(1, th.bot);
+  sky.addColorStop(0, w.sky[0]); sky.addColorStop(0.55, w.sky[1]); sky.addColorStop(1, w.sky[2]);
   c.fillStyle = sky; c.fillRect(0, 0, W, gy);
   // เนบิวลา: ก้อนแสงนุ่มหลายสีซ้อนแบบบวก
   c.globalCompositeOperation = "lighter";
   for (let i = 0; i < 7; i++) {
-    const rad = big * (0.22 + r() * 0.34), x = r() * W, y = r() * gy * 0.85;
-    c.globalAlpha = 0.08 + r() * 0.12;
-    c.drawImage(softSprite(th.neb[i % 3], 128), x - rad, y - rad * 0.7, rad * 2, rad * 1.4);
+    const rad = big * (0.2 + r() * 0.3), x = r() * W, y = r() * gy * 0.7;
+    c.globalAlpha = 0.10 + r() * 0.13;
+    c.drawImage(softSprite(w.neb[i % 3], 128), x - rad, y - rad * 0.7, rad * 2, rad * 1.4);
   }
-  // ทางช้างเผือก: แถบเรืองเฉียง + ดาวหนาแน่นตามแถบ
-  const cx = W * 0.45, cy = gy * 0.42, ang = -0.55, len = big * 1.3;
+  const cx = W * 0.45, cy = gy * 0.38, ang = -0.55, len = big * 1.3;
   c.save();
   c.translate(cx, cy); c.rotate(ang); c.scale(1, 0.16);
-  c.globalAlpha = 0.22;
-  c.drawImage(softSprite(th.neb[1], 128), -len / 2, -len / 2, len, len);
+  c.globalAlpha = 0.25;
+  c.drawImage(softSprite(w.neb[1], 128), -len / 2, -len / 2, len, len);
   c.restore();
-  c.globalAlpha = 1;
   c.globalCompositeOperation = "source-over";
   const ca = Math.cos(ang), sa = Math.sin(ang);
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 420; i++) {
     const u = (r() - 0.5) * len, v = (r() + r() + r() - 1.5) * big * 0.07;
     const x = cx + u * ca - v * sa, y = cy + u * sa + v * ca;
     if (y < 0 || y > gy) continue;
-    c.globalAlpha = 0.15 + r() * 0.45;
+    c.globalAlpha = (0.15 + r() * 0.45) * (1 - y / gy * 0.7);
     c.fillStyle = r() < 0.25 ? "#ffe4d0" : "#e6ecff";
     c.fillRect(x, y, 0.6 + r() * 0.9, 0.6 + r() * 0.9);
   }
-  // ดาวนิ่งทั่วฟ้า (ดวงที่กะพริบ/เลื่อนวาดสดใน drawBackground)
-  for (let i = 0; i < 240; i++) {
-    c.globalAlpha = 0.2 + r() * 0.6;
+  for (let i = 0; i < 260; i++) {
+    const y = r() * gy, s = 0.5 + r() * 1.2;
+    c.globalAlpha = (0.25 + r() * 0.65) * (1 - y / gy * 0.8);
     c.fillStyle = r() < 0.18 ? "#ffd9c8" : r() < 0.3 ? "#c8dcff" : "#f2f4ff";
-    const s = 0.5 + r() * 1.1;
-    c.fillRect(r() * W, r() * gy, s, s);
+    c.fillRect(r() * W, y, s, s);
   }
   c.globalAlpha = 1;
-  mDrawPlanet(c, W * 0.8, gy * 0.28, Math.max(38, Math.min(120, Math.min(W, gy) * 0.13)), th);
-  // แสงบรรยากาศที่ขอบฟ้า เหนือฐาน
-  c.globalCompositeOperation = "lighter";
-  const hz = c.createLinearGradient(0, gy - 180, 0, gy);
-  hz.addColorStop(0, `rgba(${th.neb[0]},0)`); hz.addColorStop(1, `rgba(${th.neb[0]},.32)`);
-  c.fillStyle = hz; c.fillRect(0, gy - 180, W, 180);
-  c.globalCompositeOperation = "source-over";
-  // vignette (อบรวมไว้ในท้องฟ้า ไม่ต้องวาดเต็มจอเพิ่มอีกชั้น)
-  const vig = c.createRadialGradient(W / 2, gy * 0.55, Math.min(W, gy) * 0.35, W / 2, gy * 0.55, big * 0.8);
-  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.5)");
-  c.fillStyle = vig; c.fillRect(0, 0, W, gy);
+  // ดาวเคราะห์ดวงใหญ่ + แสงบรรยากาศรอบดาว
+  const R = Math.max(36, Math.min(125, W * 0.17, gy * 0.15)), px = W * 0.77, py = Math.max(R * 1.3, gy * 0.27);
+  c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.4;
+  c.drawImage(softSprite(w.neb[0], 128), px - R * 2, py - R * 2, R * 4, R * 4);
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  const p = w.planet, im = p && crImgs[p[0]];
+  if (im && im.ok) {
+    const k = R / p[5];
+    c.drawImage(im.img, px + p[3] * R, py + p[4] * R, p[1] * k, p[2] * k);
+  }
   return L;
 }
 
-function mDrawPlanet(c, px, py, R, th) {
-  // แสงบรรยากาศรอบดาว
-  c.save();
-  c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.45;
-  c.drawImage(softSprite(th.ring, 128), px - R * 1.7, py - R * 1.7, R * 3.4, R * 3.4);
-  c.restore();
-  const ring = (from, to) => {
-    c.save();
-    c.translate(px, py); c.rotate(-0.38); c.scale(1, 0.26);
-    c.strokeStyle = `rgba(${th.ring},.28)`; c.lineWidth = R * 0.34;
-    c.beginPath(); c.arc(0, 0, R * 1.75, from, to); c.stroke();
-    c.strokeStyle = `rgba(${th.ring},.6)`; c.lineWidth = R * 0.07;
-    c.beginPath(); c.arc(0, 0, R * 1.58, from, to); c.stroke();
-    c.beginPath(); c.arc(0, 0, R * 1.95, from, to); c.stroke();
-    c.restore();
-  };
-  ring(Math.PI, Math.PI * 2);   // ครึ่งหลัง (อยู่หลังดาว)
-  c.save();
-  c.beginPath(); c.arc(px, py, R, 0, 6.28); c.clip();
-  const disc = c.createRadialGradient(px - R * 0.4, py - R * 0.45, R * 0.1, px, py, R * 1.05);
-  disc.addColorStop(0, th.pl[0]); disc.addColorStop(0.55, th.pl[1]); disc.addColorStop(1, th.pl[2]);
-  c.fillStyle = disc; c.fillRect(px - R, py - R, R * 2, R * 2);
-  // แถบเมฆบนดาว
-  c.save();
-  c.translate(px, py); c.rotate(-0.38);
-  for (let i = -4; i <= 4; i++) {
-    c.fillStyle = i % 2 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.08)";
-    c.fillRect(-R * 1.2, i * R * 0.22, R * 2.4, R * (0.08 + (i & 1) * 0.06));
-  }
-  c.restore();
-  // ด้านกลางคืนของดาว
-  const night = c.createRadialGradient(px - R * 0.55, py - R * 0.55, R * 0.7, px - R * 0.3, py - R * 0.3, R * 1.9);
-  night.addColorStop(0, "rgba(0,0,0,0)"); night.addColorStop(1, "rgba(0,0,0,.75)");
-  c.fillStyle = night; c.fillRect(px - R, py - R, R * 2, R * 2);
-  c.restore();
-  ring(0, Math.PI);             // ครึ่งหน้า (ทับดาว)
-  // ดวงจันทร์บริวาร
-  const mx = px - R * 1.95, my = py + R * 0.95, mr = Math.max(5, R * 0.15);
-  const mg = c.createRadialGradient(mx - mr * 0.4, my - mr * 0.4, mr * 0.1, mx, my, mr);
-  mg.addColorStop(0, "#f2efe6"); mg.addColorStop(1, "#5d5a66");
-  c.fillStyle = mg; c.beginPath(); c.arc(mx, my, mr, 0, 6.28); c.fill();
-}
-
-/* ---- ฐานด้านล่าง (สันเขา + อาคาร + หอปล่อย + ฐานยิง + พื้น) จาก groundY-150 ถึงล่างจอ ---- */
-function mBuildBase(gy, th) {
-  const top = Math.max(0, gy - 150), L = makeLayer(W, H - top, DPR), c = L.c, r = seededRng(777);
+/* ---- พื้นดาว + ฐานปล่อยจรวด: ภาพกว้าง 14 เมตร จุดกลาง = ฐานยิง ตัดตามความกว้างจอ ---- */
+function mBuildBase(gy) {
+  const w = MA && MA.worlds[meteorWorld()], gl = mGroundLine();
+  const g = w && w.ground, s = Math.max(mU, W / 1380);
+  const top = Math.max(0, Math.floor(g ? gl - g[4] * s : gl)), L = makeLayer(W, H - top, DPR), c = L.c;
+  L.top = top; L.s = s;
   c.translate(0, -top);
-  L.top = top;
-  L.lights = [];
-  const cx = W / 2;
-  // สันเขาไกล (สีจางตามธีม) + ขอบรับแสง
-  const ridge = (baseY, amp, step, fill, rim) => {
-    c.beginPath(); c.moveTo(-10, gy + 2);
-    let y = baseY;
-    for (let x = -10; x <= W + step; x += step) { y = baseY - r() * amp; c.lineTo(x, y); }
-    c.lineTo(W + 10, gy + 2); c.closePath();
-    c.fillStyle = fill; c.fill();
-    c.strokeStyle = rim; c.lineWidth = 1.2; c.stroke();
-  };
-  ridge(gy - 38, 42, 34, "rgba(14,16,40,.92)", `rgba(${th.neb[0]},.35)`);
-  ridge(gy - 14, 22, 22, "rgba(8,10,26,.96)", `rgba(${th.neb[1]},.25)`);
-  // อาคาร: วางห่างจากฐานยิงกลางจอ ทั้งสองฝั่ง
-  const structure = (x, kind) => {
-    if (kind === 0) {           // โดมกระจก
-      const R = 18 + r() * 14;
-      const g = c.createRadialGradient(x - R * 0.3, gy - R * 0.7, 2, x, gy, R);
-      g.addColorStop(0, "rgba(190,220,255,.55)"); g.addColorStop(1, "rgba(60,80,140,.55)");
-      c.fillStyle = "#151a36"; c.fillRect(x - R - 3, gy - 5, R * 2 + 6, 5);
-      c.fillStyle = g; c.beginPath(); c.arc(x, gy - 5, R, Math.PI, 0); c.fill();
-      c.strokeStyle = "rgba(200,225,255,.35)"; c.lineWidth = 1;
-      c.beginPath(); c.arc(x, gy - 5, R, Math.PI, 0); c.moveTo(x, gy - 5 - R); c.lineTo(x, gy - 5); c.stroke();
-      c.fillStyle = "#ffd77a";
-      for (let k = 0; k < 3; k++) c.fillRect(x - R * 0.5 + k * R * 0.4, gy - 10, 3, 3);
-    } else if (kind === 1) {    // อาคารที่พักมีหน้าต่าง
-      const w = 40 + r() * 30, h = 22 + r() * 22;
-      c.fillStyle = "#12162e"; c.fillRect(x - w / 2, gy - h, w, h);
-      c.fillStyle = `rgba(${th.neb[0]},.35)`; c.fillRect(x - w / 2, gy - h, w, 2);
-      for (let wy = gy - h + 6; wy < gy - 5; wy += 8)
-        for (let wx = x - w / 2 + 5; wx < x + w / 2 - 5; wx += 8) {
-          const k = r();
-          c.fillStyle = k < 0.35 ? "#ffd77a" : k < 0.45 ? "#8fd3ff" : "rgba(255,255,255,.05)";
-          c.fillRect(wx, wy, 4, 4);
-        }
-    } else if (kind === 2) {    // เสาอากาศ + จาน
-      const h = 50 + r() * 30;
-      c.strokeStyle = "#2a3050"; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x, gy); c.lineTo(x, gy - h); c.stroke();
-      c.fillStyle = "#3a4268";
-      c.beginPath(); c.ellipse(x + 8, gy - h * 0.6, 12, 5, -0.6, 0, 6.28); c.fill();
-      L.lights.push({ x, y: gy - h, color: "red", ph: r() * 6.28, sp: 3 });
-    } else {                    // ถังเชื้อเพลิง
-      const R = 9 + r() * 5;
-      for (let k = 0; k < 2; k++) {
-        const tx = x + k * (R * 2 + 3);
-        const g = c.createLinearGradient(tx - R, 0, tx + R, 0);
-        g.addColorStop(0, "#cfd6ea"); g.addColorStop(1, "#5a6488");
-        c.fillStyle = g; c.fillRect(tx - R, gy - R * 3, R * 2, R * 3);
-        c.beginPath(); c.arc(tx, gy - R * 3, R, Math.PI, 0); c.fill();
-        c.fillStyle = "#d84343"; c.fillRect(tx - R, gy - R * 1.8, R * 2, 3);
-      }
-    }
-  };
-  for (const side of [-1, 1]) {
-    let x = cx + side * (side < 0 ? 95 : 120);
-    while (x > -40 && x < W + 40) {
-      structure(x, Math.floor(r() * 4));
-      x += side * (80 + r() * 90);
-    }
-  }
-  // หอปล่อยจรวด (โครงถัก) ข้างฐานยิง
-  const tx = cx + 34, tTop = gy - 118;
-  c.strokeStyle = "#3a4670"; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(tx, gy - 14); c.lineTo(tx, tTop); c.moveTo(tx + 12, gy - 14); c.lineTo(tx + 12, tTop); c.stroke();
-  c.lineWidth = 1;
-  c.beginPath();
-  for (let y = gy - 14; y > tTop; y -= 12) { c.moveTo(tx, y); c.lineTo(tx + 12, y - 12); c.moveTo(tx + 12, y); c.lineTo(tx, y - 12); }
-  c.moveTo(tx, gy - 70); c.lineTo(tx - 22, gy - 70);   // แขนยึดจรวด
-  c.stroke();
-  L.lights.push({ x: tx + 6, y: tTop - 3, color: "red", ph: 0, sp: 2.4 });
-  // พื้น
-  const ground = c.createLinearGradient(0, gy, 0, H);
-  ground.addColorStop(0, th.ground[0]); ground.addColorStop(1, th.ground[1]);
-  c.fillStyle = ground; c.fillRect(0, gy, W, H - gy);
-  c.fillStyle = `rgba(${th.neb[0]},.45)`; c.fillRect(0, gy, W, 2);
-  for (let i = 0; i < Math.ceil(W / 90); i++) {      // หลุมบนพื้น
-    const x = r() * W, y = gy + 10 + r() * 40, rw = 10 + r() * 24;
-    c.fillStyle = "rgba(0,0,0,.28)"; c.beginPath(); c.ellipse(x, y, rw, rw * 0.28, 0, 0, 6.28); c.fill();
-    c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 1;
-    c.beginPath(); c.ellipse(x, y + 1, rw, rw * 0.28, 0, 0.2, 2.9); c.stroke();
-  }
-  // ฐานยิง: คางหมู + แถบเตือนเหลืองดำ + ไฟขอบ
-  const py = gy - 38;   // = baseY() - 14
-  const pad = c.createLinearGradient(0, py, 0, gy);
-  pad.addColorStop(0, "#4a5aa8"); pad.addColorStop(1, "#262f66");
-  c.fillStyle = pad;
-  c.beginPath(); c.moveTo(cx - 36, gy); c.lineTo(cx + 36, gy); c.lineTo(cx + 22, py); c.lineTo(cx - 22, py); c.closePath(); c.fill();
-  c.save();
-  c.beginPath(); c.rect(cx - 22, py, 44, 4); c.clip();
-  for (let x = cx - 30; x < cx + 26; x += 8) {
-    c.fillStyle = "#ffcc33"; c.beginPath(); c.moveTo(x, py + 4); c.lineTo(x + 4, py); c.lineTo(x + 8, py); c.lineTo(x + 4, py + 4); c.fill();
-  }
-  c.restore();
-  c.fillStyle = "#151a36"; c.fillRect(cx - 22, py + 4, 44, 2);
-  L.lights.push({ x: cx - 30, y: gy - 3, color: "warm", ph: 0, sp: 4 }, { x: cx + 30, y: gy - 3, color: "warm", ph: 3.14, sp: 4 });
+  c.fillStyle = w ? w.base : "#2a2a4a";
+  const im = g && crImgs[g[0]];
+  if (im && im.ok) {
+    const k = s / g[3], y = gl - g[4] * s;
+    c.drawImage(im.img, W / 2 - g[1] * k / 2, y, g[1] * k, g[2] * k);
+    c.fillRect(0, Math.floor(y + g[2] * k) - 1, W, H);
+  } else c.fillRect(0, gl - 6, W, H);
   return L;
 }
+// ไฟเตือนกะพริบบนหอปล่อย/บ้านพัก (หน่วยโมเดลจากฐานยิง)
+const M_LIGHTS = [[70, -180, 2.4, 0], [193, -89, 3, 1.4], [-438, -89, 3, 4]];
 
 /* ================= Draw (ต่อเฟรม: drawImage เป็นหลัก) ================= */
+// ชิ้นภาพจาก kit.webp: จุดอ้างอิงของโมเดลอยู่ที่ (x, y), s = px ต่อ 1/100 เมตร
+function mKit(name, x, y, s) {
+  const sheet = MA && crImgs[MA.kit.src];
+  if (!sheet || !sheet.ok) return false;
+  const f = MA.kit.items[name], k = s / f[6];
+  ctx.drawImage(sheet.img, f[0], f[1], f[2], f[3], x + f[4] * k, y + f[5] * k, f[2] * k, f[3] * k);
+  return true;
+}
+function mFrame(sheet, f, x, y, k) {
+  ctx.drawImage(sheet.img, f[0], f[1], f[2], f[3], x + f[4] * k, y + f[5] * k, f[2] * k, f[3] * k);
+}
+// เปลวไฟ 8 เฟรมวนไม่มีรอยต่อ, r = รัศมีหัวไฟ, ชี้ขึ้น (จรวดกลับหัวเอง)
+function mFlame(kind, x, y, r, t) {
+  const sheet = MA && crImgs[MA.flames.src];
+  if (!sheet || !sheet.ok) return;
+  mFrame(sheet, MA.kinds[kind].flame[Math.floor(t) % 8], x, y, r / MA.flames.ppr);
+}
+
 function drawBackground(dt) {
   ctx.drawImage(mSky.cv, 0, 0, mSky.w, mSky.h);
-  // ดาวที่เลื่อน/กะพริบ (parallax 3 ชั้นตามความเร็ว) — sprite แทน arc() ต่อดวง
+  // ดาวที่เลื่อน/กะพริบ (parallax 3 ชั้นตามความเร็ว)
   for (const s of stars) {
     s.tw += dt * 2;
     s.y += (s.spd * dt) / Math.max(H, 1);
-    if (s.y > 1.02) { s.y = -0.02; s.x = Math.random(); }
-    ctx.globalAlpha = 0.45 + 0.4 * Math.sin(s.tw);
+    if (s.y > 0.75) { s.y = -0.02; s.x = Math.random(); }
+    ctx.globalAlpha = (0.45 + 0.4 * Math.sin(s.tw)) * (1 - s.y);
     const d = s.r * 4.2;
     ctx.drawImage(mSpr.star, s.x * W - d / 2, s.y * H - d / 2, d, d);
   }
   ctx.globalAlpha = 1;
+  // จานบินเอเลี่ยน/ดาวเทียม ลอยผ่านช้า ๆ ทีละลำ หลังอุกกาบาต
+  if (mDecor) {
+    const d = mDecor;
+    d.x += d.vx * dt;
+    ctx.save();
+    ctx.translate(d.x, d.y + Math.sin(mClock * 1.6) * 5);
+    ctx.rotate(d.kind === "ufo" ? Math.sin(mClock * 1.1) * 0.08 : mClock * 0.05);
+    ctx.globalAlpha = 0.92;
+    mKit(d.kind, 0, 0, mU * d.s);
+    ctx.restore();
+    if (d.x < -90 * mU || d.x > W + 90 * mU) { mDecor = null; mDecorWait = rand(9, 18); }
+  } else if ((mDecorWait -= dt) <= 0) {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    mDecor = { kind: Math.random() < 0.6 ? "ufo" : "satellite", x: dir > 0 ? -70 * mU : W + 70 * mU, y: groundY() * rand(0.2, 0.42), vx: dir * rand(18, 30), s: rand(0.55, 0.8) };
+  }
 }
 
-function drawBase(t) {
+function drawBase(dt) {
   ctx.drawImage(mBase.cv, 0, mBase.top, mBase.w, mBase.h);
-  // ไฟกะพริบบนอาคาร/หอ/ฐานยิง
+  const cx = baseX(), gl = mGroundLine();
   glowOn(ctx);
-  for (const l of mBase.lights) {
-    const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.001 * l.sp + l.ph));
-    ctx.globalAlpha = a;
-    ctx.drawImage(l.color === "red" ? mSpr.glowRed : mSpr.glowWarm, l.x - 7, l.y - 7, 14, 14);
+  for (const [x, y, sp, ph] of M_LIGHTS) {
+    ctx.globalAlpha = Math.max(0, Math.sin(mClock * sp + ph));
+    const d = 20 * mBase.s;
+    ctx.drawImage(mSpr.glowRed, cx + x * mBase.s - d / 2, gl + y * mBase.s - d / 2, d, d);
   }
   glowOff(ctx);
-  const x = baseX(), y = baseY() + mRecoil * 3;
-  // เปลวไฟเครื่องยนต์ (ยิงแล้วพุ่งแรงขึ้นชั่วครู่)
-  const fl = 10 + Math.random() * 10 + mRecoil * 14;
-  glowOn(ctx);
-  ctx.drawImage(mSpr.flame, x - 6, y - 12, 12, fl + 6);
-  ctx.globalAlpha = 0.55;
-  ctx.drawImage(mSpr.glowWarm, x - fl * 0.8, y - 12 + fl * 0.2 - fl * 0.8, fl * 1.6, fl * 1.6);
-  glowOff(ctx);
-  ctx.drawImage(mSpr.rocket.cv, x - 24, y - 72, 48, 64);
-  if (performance.now() < stunUntil) {
-    ctx.fillStyle = "rgba(255,60,60,.9)";
-    ctx.font = "700 13px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("⚠", x, y - 78);
+
+  // จรวดบนฐาน: ยิงแล้วลำใหม่โผล่ขึ้นมาจากช่อง (ตัดส่วนที่ยังอยู่ใต้ขอบช่องออก)
+  mRise = Math.min(1, mRise + dt / M_RISE);
+  const stun = performance.now() < stunUntil, hole = gl - 14.4 * mU;
+  if (mRise > 0) {
+    const q = 1 - mRise, back = 1 - q * q * (2.4 * q - 1.4);          // เด้งเลยนิดหนึ่งแล้วกลับ
+    const x = cx + (stun ? Math.sin(performance.now() * 0.06) * 3 * mU : 0);
+    const y = gl - 10 * mU + (1 - back) * 96 * mU + Math.sin(mClock * 2.2) * 0.8 * mU;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(cx - 60 * mU, 0, 120 * mU, hole); ctx.ellipse(cx, hole, 25.5 * mU, 2.3 * mU, 0, 0, 6.29); ctx.clip();
+    if (!mKit("rocket", x, y, mU)) { ctx.fillStyle = "#f2f4ff"; ctx.fillRect(x - 14 * mU, y - 80 * mU, 28 * mU, 80 * mU); }
+    ctx.restore();
+  }
+
+  // แพนด้านักบินอวกาศที่แผงควบคุม
+  const p = MA && MA.panda, sheet = p && crImgs[p.src], px = cx - 82 * mU;
+  const D = M_PANDA_T[mPanda.a];
+  if (dt) { mPanda.t += dt; if (D && mPanda.t >= D && mPanda.a !== "lose") mPanda = { a: "idle", t: 0 }; }
+  if (sheet && sheet.ok) {
+    const [from, n] = p.anims[mPanda.a];
+    const i = mPanda.a === "idle" ? Math.floor(mClock / 2.2 * n) % n : Math.min(n - 1, Math.floor(mPanda.t / M_PANDA_T[mPanda.a] * n));
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(mSpr.shadow, px - 34 * mU, gl - 7 * mU, 86 * mU, 14 * mU);
+    ctx.globalAlpha = 1;
+    mFrame(sheet, p.f[from + i], px, gl, mU / p.ppu);
   }
 }
 
 // พื้นเรืองแดงใต้ลูกที่ใกล้ตก (เตือนก่อนเสียเลือด)
-function drawGroundWarnings(t) {
+function drawGroundWarnings() {
   const gy = groundY(), from = gy * 0.45;
   glowOn(ctx);
   for (const m of meteors) {
     const k = (m.y - from) / Math.max(1, gy - m.r - from);
     if (k <= 0) continue;
     const kk = Math.min(1, k);
-    ctx.globalAlpha = kk * (0.55 + 0.45 * Math.sin(t * 0.012 + m.seed));
-    const w = m.r * (2.6 + kk * 1.8), h = 14 + kk * 10;
-    ctx.drawImage(mSpr.glowRed, m.x - w / 2, gy - h / 2, w, h);
+    ctx.globalAlpha = kk * (0.55 + 0.45 * Math.sin(mClock * 12 + m.seed));
+    const w = m.vr * (2.6 + kk * 1.8), h = (16 + kk * 12) * mU;
+    ctx.drawImage(mSpr.glowRed, m.x - w / 2, gy - 8 * mU - h / 2, w, h);
   }
   glowOff(ctx);
 }
 
-function drawMeteor(m) {
-  const T = m.type;
-  // หางไฟ + ไอร้อนรอบลูก — sprite ต่อชนิด วาดแบบแสงบวก (แทน gradient ใหม่ 2 อันต่อลูกต่อเฟรม)
+function drawMeteor(m, scared) {
+  const T = m.type, r = m.vr;
+  // แสงรอบลูก + เปลวไฟด้านหลัง → ตัวหินมีหน้า → ป้ายพินอิน
   glowOn(ctx);
-  const tw = m.r * 1.9, th = m.r * (4.1 + Math.sin(m.wobble * 5) * 0.25);
-  ctx.drawImage(T.trailSpr, m.x - tw / 2, m.y - th * 0.9, tw, th);
-  const hr = m.r * 2.2;
-  ctx.globalAlpha = 0.4;
-  ctx.drawImage(T.haloSpr, m.x - hr, m.y - hr, hr * 2, hr * 2);
-  glowOff(ctx);
-  ctx.save();
-  ctx.translate(m.x, m.y);
-  ctx.rotate(m.rot);
-  ctx.drawImage(m.rock.cv, -m.rock.size / 2, -m.rock.size / 2, m.rock.size, m.rock.size);
-  ctx.restore();
-  ctx.drawImage(m.label.cv, m.x - m.label.w / 2, m.y - m.label.h / 2, m.label.w, m.label.h);
-}
-
-function drawMissileBody() {
-  const fl = 6 + Math.random() * 5;
-  glowOn(ctx);
-  ctx.drawImage(mSpr.flame, -2.8, 5, 5.6, fl + 4);
   ctx.globalAlpha = 0.5;
-  ctx.drawImage(mSpr.glowWarm, -fl * 0.6, 6 + fl * 0.3 - fl * 0.6, fl * 1.2, fl * 1.2);
+  ctx.drawImage(T.haloSpr, m.x - r * 2.1, m.y - r * 2.3, r * 4.2, r * 4.2);
   glowOff(ctx);
-  // body
-  ctx.fillStyle = "#e8ecf5";
-  ctx.beginPath();
-  ctx.moveTo(0, -9);
-  ctx.quadraticCurveTo(4, -4, 3, 6); ctx.lineTo(-3, 6);
-  ctx.quadraticCurveTo(-4, -4, 0, -9);
-  ctx.fill();
-  // nose + fins
-  ctx.fillStyle = "#ff5040";
-  ctx.beginPath();
-  ctx.moveTo(0, -9);
-  ctx.quadraticCurveTo(3.2, -5, 3.1, -2); ctx.lineTo(-3.1, -2);
-  ctx.quadraticCurveTo(-3.2, -5, 0, -9);
-  ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(-6, 7); ctx.lineTo(-3, 6); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(3, 3); ctx.lineTo(6, 7); ctx.lineTo(3, 6); ctx.closePath(); ctx.fill();
+  mFlame(T.id, m.x, m.y - r * 0.08, r * 1.04, mClock * 13 + m.seed % 8);
+  const sheet = MA && crImgs[MA.meteors.src];
+  ctx.save();
+  ctx.translate(m.x + (scared ? Math.sin(mClock * 70) * 2.5 : 0), m.y);
+  ctx.rotate(Math.sin(m.wobble * 1.3) * 0.09);
+  if (sheet && sheet.ok) {
+    if (m.flip) ctx.scale(-1, 1);
+    mFrame(sheet, MA.kinds[T.id].f[scared ? 2 : m.face], 0, 0, r / MA.meteors.ppr);
+  } else {
+    ctx.fillStyle = T.tag; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.28); ctx.fill();
+  }
+  ctx.restore();
+  ctx.drawImage(m.label.cv, m.x - m.label.w / 2, m.y + r * 0.40 - m.label.h / 2, m.label.w, m.label.h);
 }
 
+// จรวดที่ยิงออกไป = ลำเดียวกับบนฐาน: ออกจากฐานตรง ๆ แล้วโค้งเข้าหาเป้า ตัวเล็กลงเล็กน้อย
 function drawMissiles(dt) {
   for (let i = missiles.length - 1; i >= 0; i--) {
     const ms = missiles[i];
@@ -878,43 +609,63 @@ function drawMissiles(dt) {
     const it = 1 - e;
     const x = it * it * ms.x1 + 2 * it * e * ms.cx + e * e * ms.x2;
     const y = it * it * ms.y1 + 2 * it * e * ms.cy + e * e * ms.y2;
+    if (ms.m) drawMeteor(ms.m, true);              // เป้ายังอยู่จนกว่าจรวดจะถึง (ทำหน้าตกใจ)
 
     if (dt) ms.trail.push({ x, y, age: 0 });
     for (const p of ms.trail) p.age += dt;
     while (ms.trail.length && ms.trail[0].age >= 0.4) ms.trail.shift();   // จุดเก่าสุดอยู่หน้าเสมอ
-
-    // ควันตามหลัง (sprite นุ่ม) แล้วแสงร้อนใกล้หัว (แสงบวก)
     for (const p of ms.trail) {
-      const a = (0.4 - p.age) / 0.4, rad = 2.5 + p.age * 22;
-      ctx.globalAlpha = a * 0.4;
+      const a = (0.4 - p.age) / 0.4, rad = (5 + p.age * 42) * mU;
+      ctx.globalAlpha = a * 0.5;
       ctx.drawImage(mSpr.smoke, p.x + Math.sin(p.age * 30 + x) * 2 - rad, p.y - rad, rad * 2, rad * 2);
     }
-    glowOn(ctx);
-    for (let k = Math.max(0, ms.trail.length - 7); k < ms.trail.length; k++) {
-      const p = ms.trail[k], a = (0.4 - p.age) / 0.4, rad = (2 + p.age * 6) * 2;
-      ctx.globalAlpha = a * 0.8;
-      ctx.drawImage(mSpr.glowWarm, p.x - rad, p.y - rad, rad * 2, rad * 2);
-    }
-    glowOff(ctx);
     ctx.globalAlpha = 1;
-
     if (ms.t >= 1) {
-      meteorBurst(ms.x2, ms.y2, ms.type || M_TYPES[0]);
+      meteorBurst(ms.x2, ms.y2, ms.type || M_TYPES[0], ms.m ? ms.m.vr : 46);
       shakeT = Math.max(shakeT, 0.18);
       missiles.splice(i, 1);
       continue;
     }
 
-    // หันหัวจรวดตามทิศเส้นโค้ง (derivative ของ Bézier)
+    // หันหัวจรวดตามทิศเส้นโค้ง (derivative ของ Bézier) — ช่วงแรกยังตั้งตรง
     const vx = 2 * it * (ms.cx - ms.x1) + 2 * e * (ms.x2 - ms.cx);
     const vy = 2 * it * (ms.cy - ms.y1) + 2 * e * (ms.y2 - ms.cy);
-    const ang = Math.atan2(vy, vx) + Math.PI / 2;
+    let ang = Math.atan2(vy, vx) + Math.PI / 2;
+    if (ang > Math.PI) ang -= Math.PI * 2;
+    ang *= Math.min(1, t * 4);
+    const s = mU * (1 - 0.38 * Math.min(1, t * 1.6));
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
-    drawMissileBody();
+    glowOn(ctx, 0.8);
+    ctx.drawImage(mSpr.glowWarm, -34 * s, 24 * s, 68 * s, 68 * s);
+    glowOff(ctx);
+    ctx.save(); ctx.translate(0, 42 * s); ctx.scale(1, -1); mFlame("rock", 0, 0, 11.5 * s, mClock * 20); ctx.restore();
+    if (!mKit("rocket_go", 0, 45 * s, s)) { ctx.fillStyle = "#f2f4ff"; ctx.fillRect(-12 * s, -40 * s, 24 * s, 80 * s); }
     ctx.restore();
   }
+}
+
+// ไฟ/ควันจากภาพจริง (หมุนสุ่ม โตเร็วแล้วจาง)
+function drawPuffs(dt) {
+  for (let i = mPuffs.length - 1; i >= 0; i--) {
+    const p = mPuffs[i];
+    p.age += dt;
+    if (p.age < 0) continue;
+    if (p.age >= p.life) mPuffs.splice(i, 1);
+  }
+  for (const p of mPuffs) {
+    const im = crImgs[p.img];
+    if (p.age < 0 || !im || !im.ok) continue;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const q = p.age / p.life, r = p.r * (0.45 + 0.75 * Math.pow(q, 0.45));
+    ctx.globalAlpha = Math.min(1, (1 - q) * 1.7) * p.a;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.drawImage(im.img, -r, -r, r * 2, r * 2);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawRings(dt) {
@@ -959,17 +710,18 @@ function drawDebris(dt) {
     ctx.globalAlpha = Math.min(1, (1 - d.age / d.life) * 1.6);
     ctx.save();
     ctx.translate(d.x, d.y); ctx.rotate(d.rot);
-    ctx.drawImage(d.spr, -d.size / 2, -d.size / 2, d.size, d.size);
+    mKit(d.kit, 0, 0, d.size / 100);
     ctx.restore();
   }
   ctx.globalAlpha = 1;
 }
 
 function drawFloaters(dt) {
-  ctx.font = "800 22px 'Noto Sans Thai', sans-serif";
+  if (!floaters.length) return;
+  ctx.font = `800 ${Math.round(22 * mR)}px 'Noto Sans Thai', sans-serif`;
   ctx.textAlign = "center";
   // ขอบเข้มด้วย strokeText แทน shadowBlur (ถูกกว่ามากบน WebView)
-  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineJoin = "round";
+  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(20,14,46,.85)"; ctx.lineJoin = "round";
   for (let i = floaters.length - 1; i >= 0; i--) {
     const f = floaters[i];
     f.age += dt;
@@ -1015,10 +767,12 @@ function loop(t) {
   if (meteorStaticsDirty) meteorBuildStatics();
 
   if (!paused) {
-    spawnTimer += dt;
+    mClock += dt;
+    if (mEndT > 0 && (mEndT -= dt) <= 0) { endGame(); return; }
+    if (mEndT <= 0) spawnTimer += dt;
     const interval = spawnInterval();
     // ครบเวลาแล้วแต่ก้อนก่อนหน้ายังอยู่ใกล้ขอบบน → รอ (ไม่รีเซ็ตเวลา) จนมีระยะห่างพอ
-    if (spawnTimer >= interval && spawnMeteor()) {
+    if (mEndT <= 0 && spawnTimer >= interval && spawnMeteor()) {
       spawnTimer = 0;
       ensurePlayable();
     }
@@ -1027,16 +781,14 @@ function loop(t) {
       const m = meteors[i];
       m.y += m.speed * dt;
       m.x += Math.sin((m.wobble += dt * 2)) * 12 * dt;
-      m.rot += dt * 0.6;
       // สะเก็ดไฟหลุดจากหาง (ตกช้ากว่าลูก → ลอยค้างเป็นทางด้านหลัง)
       if ((m.ember -= dt) <= 0) {
         m.ember = rand(0.045, 0.09);
-        mAddParticle(m.x + rand(-0.45, 0.45) * m.r, m.y - m.r * 0.35, rand(-14, 14), m.speed * rand(0.1, 0.35),
+        mAddParticle(m.x + rand(-0.6, 0.6) * m.vr, m.y - m.vr * rand(0.6, 2.2), rand(-14, 14), m.speed * rand(0.1, 0.35),
                      rand(0.35, 0.7), m.type.spark, rand(1, 2.3), 0);
       }
       if (m.y + m.r * 0.4 >= groundY()) hitGround(m, i);
     }
-    mRecoil = Math.max(0, mRecoil - dt * 6);
   }
 
   drawBackground(paused ? 0 : dt);
@@ -1045,10 +797,11 @@ function loop(t) {
   const shy = shakeT ? (Math.random() * 2 - 1) * 8 * (shakeT / 0.45) : 0;
   ctx.save();
   ctx.translate(shx, shy);
-  drawBase(t);
-  drawGroundWarnings(t);
+  drawBase(paused ? 0 : dt);
+  drawGroundWarnings();
   for (const m of meteors) drawMeteor(m);
   drawMissiles(paused ? 0 : dt);
+  drawPuffs(paused ? 0 : dt);
   drawDebris(paused ? 0 : dt);
   drawParticles(paused ? 0 : dt);
   drawFlashes(paused ? 0 : dt);

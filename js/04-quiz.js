@@ -20,9 +20,7 @@ function startQuizGame(level) {
 
 function updateQuizHUD() {
   $("quizScore").textContent = quiz.score;
-  $("quizLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, quiz.lives)) + "🖤".repeat(Math.max(0, 3 - quiz.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("quizLives"), quizLivesOn ? quiz.lives : null);
   $("quizProg").textContent = progPct(quiz.done.size, pool.length);
 }
 
@@ -122,9 +120,9 @@ function quizGameOver() {
   stopSpeech();
   sfx.over();
   const modeLabel = quizMode === "pinyin" ? "เลือกพินอิน" : "เลือกคำแปลไทย";
-  showGameOver("📖 จบเกม!", finalScore,
+  showGameOver("จบเกม!", finalScore,
     `${levelDisplayName(currentLevel)} • ${modeLabel}`,
-    `cr_best_${catPrefix()}${currentLevel}_quiz_${quizMode}`);
+    `cr_best_${catPrefix()}${currentLevel}_quiz_${quizMode}`, { mode: "vocab" });
 }
 
 qoptBtns.forEach((b, i) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); answerQuiz(i); }));
@@ -209,9 +207,7 @@ function startSentenceQuiz(level) {
 function updateSentenceQuizHUD() {
   if (!sentQuiz) return;
   $("sentQuizScore").textContent = sentQuiz.score;
-  $("sentQuizLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, sentQuiz.lives)) + "🖤".repeat(Math.max(0, 3 - sentQuiz.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("sentQuizLives"), quizLivesOn ? sentQuiz.lives : null);
   $("sentQuizProg").textContent = progPct(sentQuiz.done.size, getSentencePool(currentLevel).length);
 }
 
@@ -342,9 +338,9 @@ function sentenceQuizGameOver() {
   music.stop();
   stopSpeech();
   sfx.over();
-  showGameOver("💬 จบเกม!", finalScore,
+  showGameOver("จบเกม!", finalScore,
     `${levelDisplayName(currentLevel)} • ${direction === "zh" ? "จีน → ไทย" : "ไทย → จีน"}`,
-    `cr_best_${catPrefix()}${currentLevel}_sentencequiz_${direction}`);
+    `cr_best_${catPrefix()}${currentLevel}_sentencequiz_${direction}`, { mode: "sentencequiz" });
 }
 
 sentQuizBtns.forEach((btn, i) => btn.addEventListener("pointerdown", (e) => { e.preventDefault(); answerSentenceQuiz(i); }));
@@ -395,16 +391,14 @@ function startSentGame(level) {
 
 function updateSentHUD() {
   $("sentScore").textContent = sent.score;
-  $("sentLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, sent.lives)) + "🖤".repeat(Math.max(0, 3 - sent.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("sentLives"), quizLivesOn ? sent.lives : null);
   $("sentProg").textContent = progPct(sent.done.size, pool.length);
 }
 
 function nextSentQuestion() {
   sent.solved = false;
   sent.wrongThisQ = 0;
-  $("sentNextBtn").textContent = "ประโยคถัดไป ▶";
+  crIconText($("sentNextBtn"), "ประโยคถัดไป ▶");
   $("sentNextBtn").classList.remove("show");
   $("sentReveal").classList.remove("show", "correct", "wrong");
   $("sentGiveUpBtn").classList.remove("hide");
@@ -585,7 +579,7 @@ function checkSentAnswer() {
         else nextSentQuestion();
       }, 3000);
     } else {
-      $("sentNextBtn").textContent = quizLivesOn && sent.lives <= 0 ? "ดูผลคะแนน ▶" : "🔁 ลองอีกครั้ง ▶";
+      crIconText($("sentNextBtn"), quizLivesOn && sent.lives <= 0 ? "ดูผลคะแนน ▶" : "🔁 ลองอีกครั้ง ▶");
       $("sentNextBtn").classList.add("show");
     }
   }
@@ -615,7 +609,7 @@ function sentGiveUp() {
       else nextSentQuestion();
     }, 3000);
   } else {
-    $("sentNextBtn").textContent = quizLivesOn && sent.lives <= 0 ? "ดูผลคะแนน ▶" : "🔁 ลองอีกครั้ง ▶";
+    crIconText($("sentNextBtn"), quizLivesOn && sent.lives <= 0 ? "ดูผลคะแนน ▶" : "🔁 ลองอีกครั้ง ▶");
     $("sentNextBtn").classList.add("show");
   }
 }
@@ -627,9 +621,9 @@ function sentGameOver() {
   music.stop();
   stopSpeech();
   sfx.over();
-  showGameOver("🧩 จบเกม!", finalScore,
+  showGameOver("จบเกม!", finalScore,
     `${levelDisplayName(currentLevel)} • เกมเรียงประโยค`,
-    `cr_best_${catPrefix()}${currentLevel}_sent`);
+    `cr_best_${catPrefix()}${currentLevel}_sent`, { mode: "sentence" });
 }
 
 $("sentNextBtn").addEventListener("click", () => {
@@ -673,9 +667,7 @@ function startFillGame(level) {
 
 function updateFillHUD() {
   $("fillScore").textContent = fill.score;
-  $("fillLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, fill.lives)) + "🖤".repeat(Math.max(0, 3 - fill.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("fillLives"), quizLivesOn ? fill.lives : null);
   $("fillProg").textContent = progPct(fill.done.size, pool.length);
 }
 
@@ -731,7 +723,7 @@ function pauseFillAutoNext() {
   if (fill.nextTimer) {
     clearTimeout(fill.nextTimer);
     fill.nextTimer = null;
-    $("fillNextBtn").textContent = quizLivesOn && fill.lives <= 0 ? "ดูผลคะแนน ▶" : "ประโยคถัดไป ▶";
+    crIconText($("fillNextBtn"), quizLivesOn && fill.lives <= 0 ? "ดูผลคะแนน ▶" : "ประโยคถัดไป ▶");
     $("fillNextBtn").classList.add("show");
   }
 }
@@ -856,7 +848,7 @@ function fillPick(t) {
         else nextFillQuestion();
       }, delay);
     } else {
-      $("fillNextBtn").textContent = quizLivesOn && fill.lives <= 0 ? "ดูผลคะแนน ▶" : "ประโยคถัดไป ▶";
+      crIconText($("fillNextBtn"), quizLivesOn && fill.lives <= 0 ? "ดูผลคะแนน ▶" : "ประโยคถัดไป ▶");
       $("fillNextBtn").classList.add("show");
     }
   });
@@ -873,9 +865,9 @@ function fillGameOver() {
   music.stop();
   stopSpeech();
   sfx.over();
-  showGameOver("✏️ จบเกม!", finalScore,
+  showGameOver("จบเกม!", finalScore,
     `${levelDisplayName(currentLevel)} • เกมเติมคำในประโยค`,
-    `cr_best_${catPrefix()}${currentLevel}_fill`);
+    `cr_best_${catPrefix()}${currentLevel}_fill`, { mode: "fillblank" });
 }
 
 $("fillNextBtn").addEventListener("click", () => {

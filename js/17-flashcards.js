@@ -264,7 +264,7 @@ function startFlashcardGame() {
     item: null, options: [], score: 0, lives: 3,
     answered: false, done: new Set(), nextTimer: null,
   };
-  $("fcMuteBtn").textContent = muted ? "🔇" : "🔊";
+  crSyncMuteIcons();
   $("fcMuteBtn").setAttribute("aria-pressed", String(muted));
   stopSpeech();
   music.start("flashcards");
@@ -276,9 +276,7 @@ function startFlashcardGame() {
 function updateFlashcardHUD() {
   if (!fc) return;
   $("fcScore").textContent = String(fc.score);
-  $("fcLives").textContent = quizLivesOn
-    ? "❤️".repeat(Math.max(0, fc.lives)) + "🖤".repeat(Math.max(0, 3 - fc.lives))
-    : "♾️ ไม่จำกัด";
+  crLives($("fcLives"), quizLivesOn ? fc.lives : null);
   $("fcProg").textContent = progPct(fc.done.size, fc.total);
 }
 
@@ -364,7 +362,7 @@ function fcAnswer(i) {
       updateFlashcardHUD();
       if (fc.lives <= 0) {
         fc.answered = true;
-        fc.nextTimer = setTimeout(() => fcGameOver("💥 ชีวิตหมด!"), 1200);
+        fc.nextTimer = setTimeout(() => fcGameOver("ชีวิตหมด!"), 1200);
       }
     }
   }
@@ -402,7 +400,7 @@ function fcSpeakZh(item) {
 function fcFinish() {
   const s = fc;
   const perfect = s.done.size === s.total;
-  fcGameOver(perfect ? `🎉 ครบทุกการ์ด! (${s.label})` : "จบเกมทายแฟลชการ์ด", perfect);
+  fcGameOver(perfect ? "ครบทุกการ์ด!" : "จบเกมทายแฟลชการ์ด", perfect);
 }
 
 function fcGameOver(title, finished = false) {
@@ -414,9 +412,9 @@ function fcGameOver(title, finished = false) {
   if (finished) { sfx.hit(); confettiBurst(menuEl, 30); }
   else sfx.over();
   showGameOver(title, s.score,
-    `🎴 ${s.label} • ตอบถูก ${s.done.size}/${s.total} ใบ` +
+    `${s.label} • ตอบถูก ${s.done.size}/${s.total} ใบ` +
     (quizLivesOn ? "" : " • ไม่จำกัดชีวิต"),
-    s.bestKey);
+    s.bestKey, { mode: "flashcards", clear: finished, perfect: finished });
 }
 
 function stopFlashcardGame() {

@@ -13,7 +13,31 @@
    สามวิธีฝึก: 👂 ฟังทั้งบท / 🗣️ พูดตาม (ฟังแล้วพูดทีละประโยค) / 🎭 สวมบทบาท (เราพูดบทของฝั่งหนึ่ง)
    การตรวจเสียงพูดใช้ของเกมฝึกพูด (spkAlign/spkScore/spkHeardVariants + เกณฑ์ spkStrict) */
 
-const DLG_VOICE_ICON = { young_woman: "👩", young_man: "👨", boss: "👔", woman: "👩‍💼", uncle: "👴", aunt: "👵", child: "🧒" };
+const DLG_VOICE_ICON = { young_woman: "👩", young_man: "👨", boss: "👔", woman: "👩‍💼", uncle: "👴", aunt: "👵", child: "🧒" }; // ใช้เฉพาะตอนโหลดรูปไม่ได้
+// รูปคนของแต่ละเสียง: icons/people/<เสียง>-<n>.webp (Z-Image) — สลับหน้าตามบท แต่ในบทเดียวกันเป็นคนเดิมเสมอ
+const DLG_FACES = { young_woman: 3, young_man: 3, boss: 3, woman: 3, uncle: 2, aunt: 2, child: 2 };
+function dlgFaceSrc(v, sceneId) {
+  const num = +(/(\d+)$/.exec(sceneId) || [0, 0])[1]; // เลขบท: บทติดกันได้คนละหน้า
+  const grp = [...sceneId.replace(/\d+$/, "")].reduce((n, c) => n + c.charCodeAt(0), 0);
+  return `icons/people/${v}-${((num + grp) % DLG_FACES[v]) + 1}.webp`;
+}
+function dlgFace(role, sceneId) {
+  // นักศึกษาฝึกงานใช้เสียงเด็ก แต่รูปต้องเป็นวัยทำงาน
+  const v = role.v === "child" && /นักศึกษา/.test(role.th) ? "young_woman" : role.v;
+  const box = document.createElement("span");
+  box.className = "dlg-face";
+  if (!DLG_FACES[v]) { box.textContent = DLG_VOICE_ICON[v] || "🙂"; return box; }
+  const im = document.createElement("img");
+  im.alt = "";
+  im.width = im.height = 160;
+  im.loading = "lazy";
+  im.decoding = "async";
+  im.draggable = false;
+  im.onerror = () => { box.textContent = DLG_VOICE_ICON[v] || "🙂"; };
+  im.src = dlgFaceSrc(v, sceneId);
+  box.appendChild(im);
+  return box;
+}
 const DLG_MODE_HINT = {
   listen: "ฟังบทสนทนาต่อเนื่อง — แตะคำจีนเพื่อดูความหมาย",
   shadow: "ฟังทีละประโยค แล้วกด 🎤 พูดตาม",
@@ -164,7 +188,7 @@ function dlgShowScenes(g) {
     b.querySelector(".dlg-item-num").textContent = done.has(s.id) ? "✓" : String(k + 1);
     b.querySelector("b").textContent = s.th;
     b.querySelector("small").textContent = s.zh;
-    b.querySelector(".dlg-item-roles").textContent = (DLG_VOICE_ICON[s.roles.A.v] || "") + (DLG_VOICE_ICON[s.roles.B.v] || "");
+    b.querySelector(".dlg-item-roles").append(dlgFace(s.roles.A, s.id), dlgFace(s.roles.B, s.id));
     b.addEventListener("click", () => { sfx.click(); dlgOpenScene(s); });
     box.appendChild(b);
   });
@@ -201,7 +225,7 @@ function dlgRenderChat() {
     row.innerHTML = `<div class="dlg-who"><span class="dlg-ava"></span><span class="dlg-name"></span></div>
       <div class="dlg-bubble"><div class="dlg-zh" lang="zh"></div><div class="dlg-py"></div><div class="dlg-th" lang="th"></div>
       <div class="dlg-result" hidden></div></div>`;
-    row.querySelector(".dlg-ava").textContent = DLG_VOICE_ICON[role.v] || "🙂";
+    row.querySelector(".dlg-ava").appendChild(dlgFace(role, s.id));
     row.querySelector(".dlg-name").textContent = role.th;
     renderZhTokens(row.querySelector(".dlg-zh"), [ln[1], ln[2], ln[3], "", dlgSegment(ln[1])], () => dlgPauseForPopup());
     row.querySelector(".dlg-py").textContent = ln[2];
@@ -257,7 +281,8 @@ function dlgApplyMode(reset = true) {
       b.type = "button";
       b.className = "dlg-chip";
       b.setAttribute("aria-pressed", String(dlg.role === k));
-      b.textContent = `${DLG_VOICE_ICON[r.v] || ""} ${r.th}`;
+      b.classList.add("dlg-role-chip");
+      b.append(dlgFace(r, dlg.s.id), r.th);
       b.addEventListener("click", () => { sfx.click(); dlg.role = k; dlgApplyMode(); });
       roleRow.appendChild(b);
     }
@@ -319,7 +344,11 @@ function dlgHighlight(i) {
   }
 }
 
-function dlgSetStatus(t) { $("dlgStatus").textContent = t; }
+// who = ตัวละครที่กำลังพูด (ใส่รูปหน้าข้อความ)
+function dlgSetStatus(t, who = null) {
+  crIconText($("dlgStatus"), t, CR_ICON_BTN_RX);
+  if (who && dlg && dlg.s) $("dlgStatus").prepend(dlgFace(who, dlg.s.id), " ");
+}
 
 /* ---------- การเล่น ----------
    ใช้ <audio> ตัวเดียวกับโหมดฝึกฟัง (lisPlayMediaItems): ปรับความเร็วแล้วเสียงไม่สูง/ต่ำเพี้ยน (preservesPitch)
@@ -411,7 +440,7 @@ function dlgPlayLine(i, withTh, onDone) {
 
 function dlgSetPlaying(on) {
   dlg.playing = on;
-  $("dlgPlayBtn").textContent = on ? "⏸" : "▶";
+  crIconText($("dlgPlayBtn"), on ? "⏸" : "▶");
   $("dlgPlayBtn").setAttribute("aria-label", on ? "หยุดชั่วคราว" : "เล่น");
   dlgSyncPlayback();
 }
@@ -536,7 +565,7 @@ function dlgRun(i) {
   const who = s.roles[ln[0]];
   const next = () => { if (dlg && dlg.playing) dlgLater(() => dlgRun(i + 1), DLG_GAP_MS); };
   if (dlgMode === "listen") {
-    dlgSetStatus(`${DLG_VOICE_ICON[who.v] || ""} ${who.th} (${i + 1}/${s.lines.length})`);
+    dlgSetStatus(`${who.th} (${i + 1}/${s.lines.length})`, who);
     dlgPlayLine(i, dlgThVoice, next);
   } else if (dlgMode === "shadow") {
     dlgSetStatus(`ฟังแล้วพูดตาม (${i + 1}/${s.lines.length})`);
@@ -544,7 +573,7 @@ function dlgRun(i) {
   } else if (ln[0] === dlg.role) {
     dlgAwaitSpeech();
   } else {
-    dlgSetStatus(`${DLG_VOICE_ICON[who.v] || ""} ${who.th} พูด… (${i + 1}/${s.lines.length})`);
+    dlgSetStatus(`${who.th} พูด… (${i + 1}/${s.lines.length})`, who);
     dlgPlayLine(i, false, next);
   }
 }
@@ -665,7 +694,7 @@ let dlgNativeReady = null;
 
 function dlgMicUi(on) {
   $("dlgMicBtn").classList.toggle("listening", on);
-  $("dlgMicBtn").textContent = on ? "⏹ ตรวจ" : "🎤 พูด";
+  crIconText($("dlgMicBtn"), on ? "⏹ ตรวจ" : "🎤 พูด");
 }
 
 function dlgRecCancel() {

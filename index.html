@@ -153,7 +153,7 @@
 <div id="setup" class="screen">
   <div id="setupIcon" class="card-icon" aria-hidden="true"></div>
   <div class="dict-header">
-    <button id="setupBackBtn" class="icon-btn" title="กลับหน้าหลัก">🔙</button>
+    <button id="setupBackBtn" class="icon-btn" title="กลับหน้าหลัก"><i class="ic" data-ic="back"></i></button>
     <h2 class="dict-title" id="setupTitle">ตั้งค่าเกม</h2>
     <span class="icon-btn" style="visibility:hidden" aria-hidden="true"></span>
   </div>
@@ -293,6 +293,7 @@
     <div class="setup-row" id="tcSlotsRow" style="display:none">
       <span class="setup-label">จำนวนช่องที่ต้องคัด</span>
       <div class="level-select" id="tcSlotsSelect">
+        <button class="tcs-btn" data-slots="2">2 ช่อง</button>
         <button class="tcs-btn" data-slots="4">4 ช่อง</button>
         <button class="tcs-btn" data-slots="6">6 ช่อง</button>
         <button class="tcs-btn" data-slots="8">8 ช่อง</button>
@@ -305,6 +306,14 @@
       <div class="level-select" id="tcOutlineSelect">
         <button class="tco-btn selected" data-outline="on">👁️ เปิด (มีเส้นนำ)</button>
         <button class="tco-btn" data-outline="off">🙈 ปิด (ใบ้เมื่อเขียนผิด)</button>
+      </div>
+    </div>
+
+    <div class="setup-row" id="bombPenRow" style="display:none">
+      <span class="setup-label">ขนาดกรอบเขียน</span>
+      <div class="level-select" id="bombPenSelect">
+        <button class="bpen-btn selected" type="button" data-pen="off">📱 โทรศัพท์ (กรอบใหญ่)</button>
+        <button class="bpen-btn" type="button" data-pen="on">🖊️ เขียนด้วยปากกา (เล็กลง 50%)</button>
       </div>
     </div>
 
@@ -377,12 +386,12 @@
   <div id="hud">
     <div id="hudTop">
       <div id="score">0</div>
-      <div id="lives">❤️❤️❤️</div>
+      <div id="lives" class="lives"></div>
       <div id="metProg" class="prog-tag">0%</div>
     </div>
     <div id="hudBtns">
-      <button id="muteBtn" class="icon-btn">🔊</button>
-      <button id="pauseBtn" class="icon-btn">⏸️</button>
+      <button id="muteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="pauseBtn" class="icon-btn" type="button" title="พักเกม" aria-label="พักเกม"><i class="ic" data-ic="pause"></i></button>
     </div>
   </div>
 
@@ -398,7 +407,7 @@
 
   <div id="pauseOverlay">
     <div class="overlay-box">
-      <h2>⏸️ หยุดชั่วคราว</h2>
+      <h2><i class="ic" data-ic="pause"></i> หยุดชั่วคราว</h2>
       <button id="resumeBtn" class="big-btn">เล่นต่อ</button>
       <button id="quitBtn" class="big-btn secondary">กลับเมนู</button>
     </div>
@@ -410,11 +419,11 @@
   <div class="qhud">
     <div class="qhud-side"><div id="quizScore">0</div><span id="quizProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="quizMuteBtn" class="icon-btn">🔊</button>
-      <button id="quizQuitBtn" class="icon-btn">✖️</button>
+      <button id="quizMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="quizQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="quizLives">❤️❤️❤️</div>
+  <div id="quizLives" class="lives"></div>
 
   <div id="quizWord"></div>
   <div id="quizHskBadge" class="hsk-level-badge" hidden aria-live="polite"></div>
@@ -427,7 +436,7 @@
     <button class="qopt"></button>
   </div>
 
-  <button id="quizNextBtn">คำถัดไป ▶</button>
+  <button id="quizNextBtn">คำถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- SENTENCE TRANSLATION QUIZ SCREEN -->
@@ -435,22 +444,22 @@
   <div class="qhud">
     <div class="qhud-side"><div id="sentQuizScore">0</div><span id="sentQuizProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="sentQuizMuteBtn" class="icon-btn">🔊</button>
-      <button id="sentQuizQuitBtn" class="icon-btn">✖️</button>
+      <button id="sentQuizMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="sentQuizQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="sentQuizLives">❤️❤️❤️</div>
+  <div id="sentQuizLives" class="lives"></div>
   <div id="sentQuizHint" class="sent-label">อ่านประโยคแล้วเลือกคำแปลที่ถูกต้อง</div>
   <div id="sentQuizPrompt" lang="zh"></div>
   <div id="sentQuizHskBadge" class="hsk-level-badge" hidden aria-live="polite"></div>
-  <button id="sentQuizSpeakBtn" class="big-btn secondary" type="button" title="ฟังประโยคภาษาจีนอีกครั้ง">🔊 ฟังประโยคจีนซ้ำ</button>
+  <button id="sentQuizSpeakBtn" class="big-btn secondary" type="button" title="ฟังประโยคภาษาจีนอีกครั้ง"><i class="ic" data-ic="sound"></i> ฟังประโยคจีนซ้ำ</button>
   <div id="sentQuizOptions">
     <button class="sqopt"></button>
     <button class="sqopt"></button>
     <button class="sqopt"></button>
     <button class="sqopt"></button>
   </div>
-  <button id="sentQuizNextBtn">ประโยคถัดไป ▶</button>
+  <button id="sentQuizNextBtn">ประโยคถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- FLASHCARD PICTURE QUIZ SCREEN (เกมทายแฟลชการ์ด) -->
@@ -458,24 +467,24 @@
   <div class="qhud">
     <div class="qhud-side"><div id="fcScore">0</div><span id="fcProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="fcMuteBtn" class="icon-btn">🔊</button>
-      <button id="fcQuitBtn" class="icon-btn">✖️</button>
+      <button id="fcMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="fcQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="fcLives">❤️❤️❤️</div>
+  <div id="fcLives" class="lives"></div>
 
   <div id="fcPrompt">
     <div id="fcCatTag" class="fc-cat-tag"></div>
     <div class="fc-word-row">
       <div id="fcZh" lang="zh"></div>
-      <button id="fcSpeakBtn" class="fc-speak-btn" type="button" title="ฟังเสียงคำนี้" aria-label="ฟังเสียงคำนี้">🔊</button>
+      <button id="fcSpeakBtn" class="fc-speak-btn" type="button" title="ฟังเสียงคำนี้" aria-label="ฟังเสียงคำนี้"><i class="ic" data-ic="sound"></i></button>
     </div>
     <div id="fcPy" lang="zh-Latn"></div>
     <div id="fcTh" lang="th"></div>
   </div>
   <div id="fcHint" class="fc-hint">แตะรูปที่ตรงกับคำนี้</div>
   <div id="fcOptions" role="group" aria-label="เลือกรูปที่ตรงกับคำ"></div>
-  <button id="fcNextBtn">คำถัดไป ▶</button>
+  <button id="fcNextBtn">คำถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- FLASHCARD VIEWER (เกมดูแฟลชการ์ด) — สไลด์โชว์การ์ดรูป เล่นอัตโนมัติ -->
@@ -483,8 +492,8 @@
   <div class="qhud">
     <div class="qhud-side"><div id="fvCount">0</div><span id="fvProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="fvMuteBtn" class="icon-btn">🔊</button>
-      <button id="fvQuitBtn" class="icon-btn" title="กลับหน้าตั้งค่า" aria-label="กลับหน้าตั้งค่า">✖️</button>
+      <button id="fvMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="fvQuitBtn" class="icon-btn" title="กลับหน้าตั้งค่า" aria-label="กลับหน้าตั้งค่า"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
   <div id="fvStage" class="fv-stage">
@@ -499,11 +508,11 @@
   </div>
   <div id="fvStatus" role="status" aria-live="polite"></div>
   <div class="fv-transport">
-    <button id="fvPrevBtn" class="big-btn secondary fv-nav" type="button" title="การ์ดก่อนหน้า" aria-label="การ์ดก่อนหน้า">⏮</button>
-    <button id="fvSpeakBtn" class="big-btn secondary fv-tool" type="button" title="ฟังเสียงการ์ดนี้ซ้ำ" aria-label="ฟังเสียงการ์ดนี้ซ้ำ">🔊</button>
-    <button id="fvPlayBtn" class="lis-play" type="button">⏸ พัก</button>
-    <button id="fvStrokeBtn" class="big-btn secondary fv-tool" type="button" title="ดูวิธีเขียน (เส้นขีด)" aria-label="ดูวิธีเขียน (เส้นขีด)">✍️</button>
-    <button id="fvNextBtn" class="big-btn secondary fv-nav" type="button" title="การ์ดถัดไป" aria-label="การ์ดถัดไป">⏭</button>
+    <button id="fvPrevBtn" class="big-btn secondary fv-nav" type="button" title="การ์ดก่อนหน้า" aria-label="การ์ดก่อนหน้า"><i class="ic" data-ic="prev"></i></button>
+    <button id="fvSpeakBtn" class="big-btn secondary fv-tool" type="button" title="ฟังเสียงการ์ดนี้ซ้ำ" aria-label="ฟังเสียงการ์ดนี้ซ้ำ"><i class="ic" data-ic="sound"></i></button>
+    <button id="fvPlayBtn" class="lis-play" type="button"><i class="ic" data-ic="pause"></i> พัก</button>
+    <button id="fvStrokeBtn" class="big-btn secondary fv-tool" type="button" title="ดูวิธีเขียน (เส้นขีด)" aria-label="ดูวิธีเขียน (เส้นขีด)"><i class="ic" data-ic="pen"></i></button>
+    <button id="fvNextBtn" class="big-btn secondary fv-nav" type="button" title="การ์ดถัดไป" aria-label="การ์ดถัดไป"><i class="ic" data-ic="next"></i></button>
   </div>
 </div>
 
@@ -512,7 +521,7 @@
   <div class="st-top">
     <div class="st-head">
       <h2 class="st-title">📊 สถิติการเล่น</h2>
-      <button id="stQuitBtn" class="icon-btn" type="button" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">✖️</button>
+      <button id="stQuitBtn" class="icon-btn" type="button" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><i class="ic" data-ic="close"></i></button>
     </div>
     <div id="stRange" class="st-range" role="group" aria-label="ช่วงเวลา">
       <button class="st-range-btn" type="button" data-range="7">7 วัน</button>
@@ -528,11 +537,11 @@
   <div class="qhud">
     <div class="qhud-side"><div id="sentScore">0</div><span id="sentProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="sentMuteBtn" class="icon-btn">🔊</button>
-      <button id="sentQuitBtn" class="icon-btn">✖️</button>
+      <button id="sentMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="sentQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="sentLives">❤️❤️❤️</div>
+  <div id="sentLives" class="lives"></div>
 
   <div class="sent-label">เรียงประโยคจีนตามคำแปลไทย</div>
   <div id="sentTarget"></div>
@@ -540,8 +549,8 @@
   <div id="sentAnswer"></div>
   <div id="sentPool"></div>
   <div id="sentReveal"></div>
-  <button id="sentGiveUpBtn">🏳️ ยอมแพ้</button>
-  <button id="sentNextBtn">ประโยคถัดไป ▶</button>
+  <button id="sentGiveUpBtn"><i class="ic" data-ic="flag"></i> ยอมแพ้</button>
+  <button id="sentNextBtn">ประโยคถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- FILL-IN-THE-BLANK GAME SCREEN -->
@@ -549,11 +558,11 @@
   <div class="qhud">
     <div class="qhud-side"><div id="fillScore">0</div><span id="fillProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="fillMuteBtn" class="icon-btn">🔊</button>
-      <button id="fillQuitBtn" class="icon-btn">✖️</button>
+      <button id="fillMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="fillQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="fillLives">❤️❤️❤️</div>
+  <div id="fillLives" class="lives"></div>
 
   <div class="sent-label">เลือกการ์ดคำจีนที่หายไปเติมในช่องว่าง — แตะคำในประโยคเพื่อดูคำแปล</div>
   <div id="fillTarget"></div>
@@ -561,7 +570,7 @@
   <div id="fillSentence"></div>
   <div id="fillOptions"></div>
   <div id="fillReveal"></div>
-  <button id="fillNextBtn">ประโยคถัดไป ▶</button>
+  <button id="fillNextBtn">ประโยคถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- ZOMBIE SHOOTER SCREEN -->
@@ -571,14 +580,14 @@
   <div class="hud">
     <div class="hud-top">
       <div id="zScore" class="hud-score">0</div>
-      <div id="zKills" class="hud-sub">🧟 0</div>
-      <div id="zWeapon" class="hud-sub">🏹 ธนู</div>
+      <div class="hud-sub"><i class="pic pic-zombie" aria-hidden="true"></i><span id="zKills">0</span></div>
+      <div class="hud-sub hud-weapon"><i id="zWeaponIc" class="pic pic-weapon" data-w="bow" aria-hidden="true"></i><span id="zWeapon">ธนู</span></div>
       <div id="zProg" class="prog-tag">0%</div>
     </div>
-    <div id="zTimer">⏱ 2:00</div>
+    <div id="zTimer"><i id="zTimerIc" class="ic" data-ic="clock" aria-hidden="true"></i><span id="zTimerTxt">2:00</span></div>
     <div class="hud-btns">
-      <button id="zMuteBtn" class="icon-btn">🔊</button>
-      <button id="zPauseBtn" class="icon-btn">⏸️</button>
+      <button id="zMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="zPauseBtn" class="icon-btn" type="button" title="พักเกม" aria-label="พักเกม"><i class="ic" data-ic="pause"></i></button>
     </div>
   </div>
 
@@ -594,7 +603,7 @@
 
   <div id="zPauseOverlay" class="pause-overlay">
     <div class="overlay-box">
-      <h2>⏸️ หยุดชั่วคราว</h2>
+      <h2><i class="ic" data-ic="pause"></i> หยุดชั่วคราว</h2>
       <button id="zResumeBtn" class="big-btn">เล่นต่อ</button>
       <button id="zQuitBtn" class="big-btn secondary">กลับเมนู</button>
     </div>
@@ -602,37 +611,45 @@
 </div>
 
 <!-- GAME OVER SCREEN -->
-<div id="gameover" class="screen">
-  <div class="overlay-box">
-    <h1 id="overTitle">💥 เกมจบ!</h1>
-    <p id="finalScore" class="final-score"></p>
-    <p id="finalStats" class="best"></p>
-    <p id="newBest" class="new-best"></p>
-    <button id="againBtn" class="big-btn">เล่นอีกครั้ง</button>
-    <button id="menuBtn" class="big-btn secondary">กลับเมนู</button>
+<div id="gameover" class="screen" data-result="over">
+  <div class="overlay-box over-box">
+    <div class="over-art" aria-hidden="true">
+      <img id="overArt" src="icons/ui/over.webp" alt="" width="720" height="450" decoding="async" draggable="false">
+    </div>
+    <div class="over-main">
+      <div class="over-body">
+      <div class="over-mode"><img id="overModeIcon" alt="" width="28" height="28" draggable="false"><span id="overModeName"></span></div>
+      <h1 id="overTitle">เกมจบ!</h1>
+      <div id="overStars" class="over-stars" role="img"><i></i><i></i><i></i></div>
+      <p class="final-score"><span id="finalScore">0</span> <small>คะแนน</small></p>
+      <p id="newBest" class="new-best"></p>
+      <ul id="finalStats" class="over-stats"></ul>
+      </div>
+      <div class="over-actions">
+        <button id="againBtn" class="big-btn">เล่นอีกครั้ง</button>
+        <button id="menuBtn" class="big-btn secondary">กลับเมนู</button>
+      </div>
+    </div>
   </div>
 </div>
 
 <div id="matching" class="screen">
-  <div class="match-header">
-    <h2>แฟลชการ์ดจับคู่</h2>
-    <div class="match-controls">
-      <button id="matchMuteBtn" class="match-control" aria-pressed="false">ปิดเสียง</button>
-      <button id="matchPauseBtn" class="match-control">พักเกม</button>
-      <button id="matchEndBtn" class="match-control">จบเกม</button>
+  <div class="qhud match-hud">
+    <h2 class="sr-only">แฟลชการ์ดจับคู่</h2>
+    <div class="qhud-side stack"><div id="matchScore">0</div><span id="matchProg" class="prog-tag">0%</span></div>
+    <div class="hud-timer" id="matchTimer" role="timer"><i id="matchTimerIc" class="ic" data-ic="clock" aria-hidden="true"></i><span id="matchTimerTxt"></span></div>
+    <div class="quiz-btns">
+      <button id="matchMuteBtn" class="icon-btn mute-btn" type="button" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="matchPauseBtn" class="icon-btn" type="button" title="พักเกม" aria-label="พักเกม"><i class="ic" data-ic="pause"></i></button>
+      <button id="matchEndBtn" class="icon-btn" type="button" title="จบเกมและดูคะแนน" aria-label="จบเกมและดูคะแนน"><i class="ic" data-ic="flag"></i></button>
     </div>
-  </div>
-  <div class="match-stats">
-    <span id="matchScore">0 คะแนน</span>
-    <span id="matchProg" class="prog-tag">0%</span>
-    <span id="matchTimer" role="timer"></span>
   </div>
   <div id="matchBoard" role="group" aria-label="กระดานแฟลชการ์ด"></div>
   <div id="matchProgTrack" class="match-progress-track" role="progressbar" aria-label="ความคืบหน้าของรอบ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
   <div id="matchFeedback" role="status" aria-live="polite"></div>
   <div id="matchPauseOverlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="matchPauseTitle">
     <div class="overlay-box">
-      <h2 id="matchPauseTitle">หยุดชั่วคราว</h2>
+      <h2 id="matchPauseTitle"><i class="ic" data-ic="pause"></i> หยุดชั่วคราว</h2>
       <button id="matchResumeBtn" class="big-btn">เล่นต่อ</button>
       <button id="matchQuitBtn" class="big-btn secondary">กลับเมนู</button>
     </div>
@@ -640,47 +657,32 @@
 </div>
 
 <div id="bomb" class="screen">
-  <header class="bomb-header">
-    <div><h2>เขียนปลดระเบิด</h2><span id="bombLevel"></span></div>
-    <div class="match-controls">
-      <button id="bombMuteBtn" class="match-control" aria-pressed="false">ปิดเสียง</button>
-      <button id="bombPauseBtn" class="match-control">พักเกม</button>
-      <button id="bombQuitBtn" class="match-control">กลับเมนู</button>
+  <header class="qhud bomb-hud">
+    <h2 class="sr-only">เขียนปลดระเบิด</h2>
+    <div class="qhud-side stack"><div id="bombScore">0</div><span id="bombProg" class="prog-tag">0%</span></div>
+    <span id="bombLives" class="lives" role="status"></span>
+    <div class="quiz-btns">
+      <button id="bombMuteBtn" class="icon-btn mute-btn" type="button" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="bombPauseBtn" class="icon-btn" type="button" title="พักเกม" aria-label="พักเกม"><i class="ic" data-ic="pause"></i></button>
+      <button id="bombQuitBtn" class="icon-btn" type="button" title="กลับเมนู" aria-label="กลับเมนู"><i class="ic" data-ic="close"></i></button>
     </div>
   </header>
-  <div class="bomb-stats">
-    <strong id="bombScore">0 คะแนน</strong>
-    <span id="bombProg" class="prog-tag">0%</span>
-    <span id="bombLives" role="status">ชีวิต 3 / 3</span>
-    <span id="bombPace"></span>
-    <span id="bombCombo"></span>
-  </div>
+  <div class="bomb-info"><span id="bombLevel"></span><span id="bombPace"></span><span id="bombCombo"></span></div>
   <div id="bombArena" class="bomb-arena">
+    <!-- ฉาก 3D การ์ตูน (Z-Image) + เครื่องบิน; ลูกระเบิดเรนเดอร์จาก Blender — สร้างด้วย icon_sheet/bomb_scene/ -->
     <div class="bomb-scenery" aria-hidden="true">
-      <div class="bomb-stars"></div>
-      <div class="bomb-sun"></div>
-      <div class="bomb-cloud cloud-one"></div>
-      <div class="bomb-cloud cloud-two"></div>
-      <div class="bomb-cloud cloud-three"></div>
-      <div class="bomb-cloud cloud-four"></div>
-      <svg class="bomb-hills" viewBox="0 0 800 140" preserveAspectRatio="none">
-        <path class="hills-far" d="M0 140 L0 86 Q88 34 188 72 Q286 110 378 64 Q468 22 558 68 Q648 112 718 72 Q768 46 800 60 L800 140Z"/>
-        <path class="hills-near" d="M0 140 L0 110 Q112 78 232 106 Q352 132 472 100 Q592 70 702 104 Q762 120 800 108 L800 140Z"/>
-      </svg>
+      <img id="bombBgA" class="bomb-bg" alt="" decoding="async" draggable="false">
+      <img id="bombBgB" class="bomb-bg" alt="" decoding="async" draggable="false">
+      <i class="bomb-cloud cloud-one"></i>
+      <i class="bomb-cloud cloud-two"></i>
+      <i class="bomb-cloud cloud-three"></i>
     </div>
-    <div class="bomb-plane-wrap" aria-hidden="true">
-      <span class="bomb-trail"></span>
-      <svg class="bomb-plane" viewBox="0 0 200 70">
-        <path d="M10 31 L48 26 L76 4 L95 4 L83 26 L143 26 Q161 27 174 38 L173 43 L82 45 L95 64 L76 64 L48 45 L15 44 L3 17 L16 17 L31 31Z" fill="#d6e8fa" stroke="#708ea9" stroke-width="2"/>
-        <path d="M140 27 L153 29 L162 36 L138 36Z" fill="#447a9a"/>
-        <rect class="bomb-prop" x="178" y="20" width="7" height="36" rx="3.5" fill="#9fb6c9"/>
-        <rect x="171" y="34" width="20" height="8" rx="4" fill="#8ba6bb"/>
-      </svg>
-    </div>
+    <div class="bomb-plane-wrap" aria-hidden="true"><img class="bomb-plane" src="sprites/bomb/plane.webp" alt="" decoding="async" draggable="false"></div>
     <div id="bombDrop" hidden>
       <button id="bombBody" aria-label="แตะระเบิดเพื่อเขียนโดยไม่รับโบนัส">
-        <span id="bombWord" lang="zh"></span><small>แตะเพื่อเขียน</small>
+        <span class="bomb-screen"><span id="bombWord" lang="zh"></span><small>แตะเพื่อเขียน</small></span>
       </button>
+      <svg id="bombWires" class="bomb-wires" aria-hidden="true"></svg>
       <div id="bombOptions" role="group" aria-label="เลือกพินอินที่ถูกเพื่อรับโบนัส"></div>
     </div>
     <div class="bomb-ground"><span>อย่าให้ระเบิดถึงพื้น</span></div>
@@ -714,7 +716,7 @@
     </div>
   </section>
   <section id="bombFeedback" class="bomb-message" role="status" aria-live="polite" hidden>
-    <div class="bomb-result-mark" aria-hidden="true"></div>
+    <div class="bomb-result-mark"><span class="bomb-screen"><b id="bombResultMsg"></b></span></div>
     <h2 id="bombResultTitle"></h2>
     <div id="bombRevealWord" lang="zh"></div>
     <div id="bombRevealPinyin"></div>
@@ -726,7 +728,7 @@
   <div id="bombFlash" class="bomb-overlay bomb-flash" aria-hidden="true"></div>
   <div id="bombPauseOverlay" class="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="bombPauseTitle">
     <div class="overlay-box">
-      <h2 id="bombPauseTitle">หยุดชั่วคราว</h2>
+      <h2 id="bombPauseTitle"><i class="ic" data-ic="pause"></i> หยุดชั่วคราว</h2>
       <p>หยุดทั้งระเบิดและเวลาเขียนแล้ว</p>
       <button id="bombResumeBtn" class="big-btn">เล่นต่อ</button>
       <button id="bombPauseQuitBtn" class="big-btn secondary">กลับเมนู</button>
@@ -739,49 +741,49 @@
   <div class="qhud">
     <div class="qhud-side"><div id="spkScore">0</div><span id="spkProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="spkMuteBtn" class="icon-btn">🔊</button>
-      <button id="spkQuitBtn" class="icon-btn">✖️</button>
+      <button id="spkMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="spkQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
-  <div id="spkLives">❤️❤️❤️</div>
+  <div id="spkLives" class="lives"></div>
 
-  <div class="sent-label">ฟังประโยคจีน แล้วกด 🎤 พูดตามให้เหมือนกัน</div>
+  <div class="sent-label">ฟังประโยคจีน แล้วกด <i class="ic" data-ic="mic"></i> พูดตามให้เหมือนกัน</div>
   <div id="spkCard">
     <div id="spkZh" lang="zh"></div>
     <div id="spkPy"></div>
     <div id="spkTh"></div>
   </div>
   <div id="spkHeard"></div>
-  <div id="spkStatus" role="status" aria-live="polite">กด 🎤 แล้วพูดประโยคด้านบน</div>
+  <div id="spkStatus" role="status" aria-live="polite">กด <i class="ic" data-ic="mic"></i> แล้วพูดประโยคด้านบน</div>
   <div class="spk-actions">
-    <button id="spkListenBtn" class="big-btn secondary">🔊 ฟังประโยค</button>
-    <button id="spkMicBtn" class="spk-mic">🎤 พูด</button>
-    <button id="spkSkipBtn" class="big-btn secondary">⏭ ข้าม</button>
+    <button id="spkListenBtn" class="big-btn secondary"><i class="ic" data-ic="sound"></i> ฟังประโยค</button>
+    <button id="spkMicBtn" class="spk-mic"><i class="ic" data-ic="mic"></i> พูด</button>
+    <button id="spkSkipBtn" class="big-btn secondary"><i class="ic" data-ic="next"></i> ข้าม</button>
   </div>
-  <button id="spkNextBtn">ประโยคถัดไป ▶</button>
+  <button id="spkNextBtn">ประโยคถัดไป <i class="ic" data-ic="play"></i></button>
 </div>
 
 <!-- DIALOGUE ROLE-PLAY SCREEN (ถามตอบบทสนทนา) — js/20-dialogue.js -->
 <div id="dialogue" class="screen">
   <div class="dlg-top">
     <div class="dlg-head">
-      <button id="dlgBackBtn" class="icon-btn" type="button" title="ย้อนกลับ" aria-label="ย้อนกลับ">⬅️</button>
+      <button id="dlgBackBtn" class="icon-btn" type="button" title="ย้อนกลับ" aria-label="ย้อนกลับ"><i class="ic" data-ic="back"></i></button>
       <div class="dlg-head-text">
         <h2 id="dlgTitle" class="dlg-title">ถามตอบบทสนทนา</h2>
         <div id="dlgSub" class="dlg-sub"></div>
       </div>
-      <button id="dlgQuitBtn" class="icon-btn" type="button" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">✖️</button>
+      <button id="dlgQuitBtn" class="icon-btn" type="button" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><i class="ic" data-ic="close"></i></button>
     </div>
     <div id="dlgPlayTop" hidden>
       <div class="dlg-ctrl" role="group" aria-label="ตัวควบคุมการเล่น">
-        <button id="dlgAutoBtn" class="dlg-ctl dlg-repeat dlg-auto" type="button" aria-pressed="false" title="เล่นบทถัดไปอัตโนมัติ: ปิด" aria-label="เล่นบทถัดไปอัตโนมัติ">⏩<span class="dlg-auto-text"> ออโต้</span></button>
-        <button id="dlgScPrevBtn" class="dlg-ctl" type="button" title="บทสนทนาก่อนหน้า" aria-label="บทสนทนาก่อนหน้า">⏮</button>
+        <button id="dlgAutoBtn" class="dlg-ctl dlg-repeat dlg-auto" type="button" aria-pressed="false" title="เล่นบทถัดไปอัตโนมัติ: ปิด" aria-label="เล่นบทถัดไปอัตโนมัติ"><i class="ic" data-ic="fast"></i><span class="dlg-auto-text"> ออโต้</span></button>
+        <button id="dlgScPrevBtn" class="dlg-ctl" type="button" title="บทสนทนาก่อนหน้า" aria-label="บทสนทนาก่อนหน้า"><i class="ic" data-ic="prev"></i></button>
         <button id="dlgPrevBtn" class="dlg-ctl" type="button" title="ประโยคก่อนหน้า" aria-label="ประโยคก่อนหน้า">‹</button>
-        <button id="dlgPlayBtn" class="dlg-ctl dlg-play" type="button" title="เล่น" aria-label="เล่น">▶</button>
+        <button id="dlgPlayBtn" class="dlg-ctl dlg-play" type="button" title="เล่น" aria-label="เล่น"><i class="ic" data-ic="play"></i></button>
         <button id="dlgNextBtn" class="dlg-ctl" type="button" title="ประโยคถัดไป" aria-label="ประโยคถัดไป">›</button>
-        <button id="dlgScNextBtn" class="dlg-ctl" type="button" title="บทสนทนาถัดไป" aria-label="บทสนทนาถัดไป">⏭</button>
+        <button id="dlgScNextBtn" class="dlg-ctl" type="button" title="บทสนทนาถัดไป" aria-label="บทสนทนาถัดไป"><i class="ic" data-ic="next"></i></button>
         <div class="dlg-ctrl-end">
-          <button id="dlgRepeatBtn" class="dlg-ctl dlg-repeat" type="button" aria-pressed="false" title="เล่นซ้ำบทนี้: ปิด" aria-label="เล่นซ้ำบทนี้">🔁</button>
+          <button id="dlgRepeatBtn" class="dlg-ctl dlg-repeat" type="button" aria-pressed="false" title="เล่นซ้ำบทนี้: ปิด" aria-label="เล่นซ้ำบทนี้"><i class="ic" data-ic="repeat"></i></button>
           <button id="dlgFoldBtn" class="dlg-ctl dlg-fold" type="button" aria-expanded="true" title="ยุบเมนู" aria-label="ยุบเมนู"><span aria-hidden="true">▲</span></button>
         </div>
       </div>
@@ -794,7 +796,7 @@
         <div class="dlg-toggles">
           <button id="dlgPyBtn" class="dlg-chip" type="button" aria-pressed="true" title="แสดง/ซ่อนพินอิน">拼音</button>
           <button id="dlgThBtn" class="dlg-chip" type="button" aria-pressed="true" title="แสดง/ซ่อนคำแปลไทย">ไทย</button>
-          <button id="dlgThVoiceBtn" class="dlg-chip" type="button" aria-pressed="true" title="อ่านคำแปลไทยหลังเสียงจีน (โหมดฟัง)">🔈 เสียงไทย</button>
+          <button id="dlgThVoiceBtn" class="dlg-chip" type="button" aria-pressed="true" title="อ่านคำแปลไทยหลังเสียงจีน (โหมดฟัง)"><i class="ic" data-ic="sound"></i> เสียงไทย</button>
           <div class="dlg-speed" role="group" aria-label="ความเร็วเสียงจีน">
             <button id="dlgSpeedDown" type="button" title="เสียงจีนช้าลง" aria-label="เสียงจีนช้าลง">−</button>
             <button id="dlgSpeedLabel" type="button" title="ความเร็วเสียงจีน — แตะเพื่อกลับเป็น 1.0×" aria-live="polite">จีน 1.0×</button>
@@ -811,7 +813,7 @@
   <div id="dlgScenes" class="dlg-list" hidden></div>
   <div id="dlgChat" class="dlg-chat" hidden></div>
   <div id="dlgMicBar" class="dlg-micbar" hidden>
-    <button id="dlgMicBtn" class="spk-mic dlg-mic" type="button">🎤 พูด</button>
+    <button id="dlgMicBtn" class="spk-mic dlg-mic" type="button"><i class="ic" data-ic="mic"></i> พูด</button>
   </div>
 </div>
 
@@ -820,8 +822,8 @@
   <div class="qhud">
     <div class="qhud-side"><div id="lisCount">0</div><span id="lisProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="lisMuteBtn" class="icon-btn">🔊</button>
-      <button id="lisQuitBtn" class="icon-btn">✖️</button>
+      <button id="lisMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="lisQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
 
@@ -835,10 +837,10 @@
   </div>
   <div id="lisStatus" role="status" aria-live="polite"></div>
   <div class="spk-actions">
-    <button id="lisPrevBtn" class="big-btn secondary" title="ฟังคำหรือประโยคก่อนหน้า" aria-label="ฟังคำหรือประโยคก่อนหน้า">⏮ ก่อนหน้า</button>
-    <button id="lisReplayBtn" class="big-btn secondary lis-replay-btn" title="ฟังคำหรือประโยคปัจจุบันซ้ำ" aria-label="ฟังคำหรือประโยคปัจจุบันซ้ำ">🔁 ฟังซ้ำ</button>
-    <button id="lisPlayBtn" class="lis-play">⏸ พัก</button>
-    <button id="lisSkipBtn" class="big-btn secondary">⏭ ถัดไป</button>
+    <button id="lisPrevBtn" class="big-btn secondary" title="ฟังคำหรือประโยคก่อนหน้า" aria-label="ฟังคำหรือประโยคก่อนหน้า"><i class="ic" data-ic="prev"></i> ก่อนหน้า</button>
+    <button id="lisReplayBtn" class="big-btn secondary lis-replay-btn" title="ฟังคำหรือประโยคปัจจุบันซ้ำ" aria-label="ฟังคำหรือประโยคปัจจุบันซ้ำ"><i class="ic" data-ic="repeat"></i> ฟังซ้ำ</button>
+    <button id="lisPlayBtn" class="lis-play"><i class="ic" data-ic="pause"></i> พัก</button>
+    <button id="lisSkipBtn" class="big-btn secondary"><i class="ic" data-ic="next"></i> ถัดไป</button>
   </div>
 </div>
 
@@ -851,7 +853,7 @@
     </div>
     <div class="pod-header-actions">
       <button id="podSelectBtn" class="pod-back" type="button" hidden>เลือกบทอ่าน</button>
-      <button id="podQuitBtn" class="icon-btn" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก">✖️</button>
+      <button id="podQuitBtn" class="icon-btn" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก"><i class="ic" data-ic="close"></i></button>
     </div>
   </header>
   <section id="podEpisodes" class="pod-episodes" aria-label="รายการพอดแคสต์">
@@ -880,11 +882,11 @@
           <span id="podDuration">0:00</span>
         </div>
         <div class="pod-player-buttons">
-          <button id="podPrevBtn" class="pod-nav-btn" type="button" title="ตอนก่อนหน้า" aria-label="ตอนก่อนหน้า">⏮</button>
+          <button id="podPrevBtn" class="pod-nav-btn" type="button" title="ตอนก่อนหน้า" aria-label="ตอนก่อนหน้า"><i class="ic" data-ic="prev"></i></button>
           <button id="podRewindBtn" class="big-btn secondary" type="button" title="ย้อนกลับ 10 วินาที" aria-label="ย้อนกลับ 10 วินาที">↶10</button>
-          <button id="podPlayBtn" class="lis-play" type="button">▶ เล่น</button>
+          <button id="podPlayBtn" class="lis-play" type="button"><i class="ic" data-ic="play"></i> เล่น</button>
           <button id="podForwardBtn" class="big-btn secondary" type="button" title="ไปข้างหน้า 10 วินาที" aria-label="ไปข้างหน้า 10 วินาที">10↷</button>
-          <button id="podNextBtn" class="pod-nav-btn" type="button" title="ตอนถัดไป" aria-label="ตอนถัดไป">⏭</button>
+          <button id="podNextBtn" class="pod-nav-btn" type="button" title="ตอนถัดไป" aria-label="ตอนถัดไป"><i class="ic" data-ic="next"></i></button>
         </div>
         <div class="pod-display-row">
           <div class="pod-font-size" role="group" aria-label="ขนาดตัวหนังสือบทถอดเสียง">
@@ -906,9 +908,9 @@
               <option value="1" selected>1×</option><option value="1.1">1.1×</option>
               <option value="1.25">1.25×</option>
             </select>
-            <button id="podReplayBtn" class="pod-icon-btn" type="button" title="เล่นซ้ำตอนนี้" aria-label="เล่นซ้ำตอนนี้">🔁</button>
-            <button id="podAutoNextBtn" class="pod-icon-btn" type="button" aria-pressed="false" title="เล่นตอนถัดไปอัตโนมัติ" aria-label="เล่นตอนถัดไปอัตโนมัติ">⏭</button>
-            <button id="podSleepBtn" class="pod-icon-btn" type="button" aria-pressed="false" aria-expanded="false" title="ตั้งเวลาหยุดเล่นอัตโนมัติ" aria-label="ตั้งเวลาหยุดเล่นอัตโนมัติ">🌙</button>
+            <button id="podReplayBtn" class="pod-icon-btn" type="button" title="เล่นซ้ำตอนนี้" aria-label="เล่นซ้ำตอนนี้"><i class="ic" data-ic="repeat"></i></button>
+            <button id="podAutoNextBtn" class="pod-icon-btn" type="button" aria-pressed="false" title="เล่นตอนถัดไปอัตโนมัติ" aria-label="เล่นตอนถัดไปอัตโนมัติ"><i class="ic" data-ic="next"></i></button>
+            <button id="podSleepBtn" class="pod-icon-btn" type="button" aria-pressed="false" aria-expanded="false" title="ตั้งเวลาหยุดเล่นอัตโนมัติ" aria-label="ตั้งเวลาหยุดเล่นอัตโนมัติ"><i class="ic" data-ic="moon"></i></button>
             <button id="podVoiceToggle" class="pod-voice-toggle" type="button" aria-pressed="true" hidden>🇹🇭 เสียงแปล: เปิด</button>
           </div>
           <div id="podSleepOptions" class="sleep-options" hidden></div>
@@ -948,7 +950,7 @@
     </div>
     <div class="pod-header-actions">
       <button id="readerSelectBtn" class="pod-back" type="button" hidden>เลือกบทอ่าน</button>
-      <button id="readerQuitBtn" class="icon-btn" type="button" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก">✖️</button>
+      <button id="readerQuitBtn" class="icon-btn" type="button" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก"><i class="ic" data-ic="close"></i></button>
     </div>
   </header>
   <section id="readerLibrary" class="reader-library" aria-label="รายการบทอ่าน">
@@ -972,11 +974,11 @@
           <span id="readerDuration">0:00</span>
         </div>
         <div class="pod-player-buttons">
-          <button id="readerPrevBtn" class="pod-nav-btn" type="button" title="บทอ่านก่อนหน้า" aria-label="บทอ่านก่อนหน้า">⏮</button>
+          <button id="readerPrevBtn" class="pod-nav-btn" type="button" title="บทอ่านก่อนหน้า" aria-label="บทอ่านก่อนหน้า"><i class="ic" data-ic="prev"></i></button>
           <button id="readerRewindBtn" class="big-btn secondary" type="button" title="ย้อนกลับ 10 วินาที" aria-label="ย้อนกลับ 10 วินาที">↶10</button>
-          <button id="readerPlayBtn" class="lis-play" type="button">▶ เล่น</button>
+          <button id="readerPlayBtn" class="lis-play" type="button"><i class="ic" data-ic="play"></i> เล่น</button>
           <button id="readerForwardBtn" class="big-btn secondary" type="button" title="ไปข้างหน้า 10 วินาที" aria-label="ไปข้างหน้า 10 วินาที">10↷</button>
-          <button id="readerNextBtn" class="pod-nav-btn" type="button" title="บทอ่านถัดไป" aria-label="บทอ่านถัดไป">⏭</button>
+          <button id="readerNextBtn" class="pod-nav-btn" type="button" title="บทอ่านถัดไป" aria-label="บทอ่านถัดไป"><i class="ic" data-ic="next"></i></button>
         </div>
         <div class="pod-display-row">
           <div class="pod-font-size" role="group" aria-label="ขนาดตัวหนังสือบทอ่าน">
@@ -999,8 +1001,8 @@
               <option value="1.25">1.25×</option>
             </select>
             <button id="readerAlternateBtn" class="reader-option-btn" type="button" aria-pressed="false">🇨🇳↔🇹🇭 สลับจีน–ไทย: ปิด</button>
-            <button id="readerAutoNextBtn" class="reader-option-btn" type="button" aria-pressed="false">⏭ เล่นเรื่องถัดไป: ปิด</button>
-            <button id="readerSleepBtn" class="reader-option-btn" type="button" aria-pressed="false" aria-expanded="false">🌙 ตั้งเวลาปิด: ปิด</button>
+            <button id="readerAutoNextBtn" class="reader-option-btn" type="button" aria-pressed="false"><i class="ic" data-ic="next"></i> เล่นเรื่องถัดไป: ปิด</button>
+            <button id="readerSleepBtn" class="reader-option-btn" type="button" aria-pressed="false" aria-expanded="false"><i class="ic" data-ic="moon"></i> ตั้งเวลาปิด: ปิด</button>
           </div>
           <div id="readerSleepOptions" class="sleep-options" hidden></div>
         </div>
@@ -1039,8 +1041,8 @@
   <div class="qhud">
     <div class="qhud-side"><div id="cpCount">0</div><span id="cpProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="cpMuteBtn" class="icon-btn">🔊</button>
-      <button id="cpQuitBtn" class="icon-btn">✖️</button>
+      <button id="cpMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="cpQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
 
@@ -1067,7 +1069,7 @@
     </div>
     <div class="cpw-status" id="cpWriteStatus"></div>
     <div class="dict-stroke-chars" id="cpWriteChars"></div>
-    <button id="cpWriteNextBtn" class="cpw-next" disabled>✅ เขียนเสร็จ — ประโยคถัดไป</button>
+    <button id="cpWriteNextBtn" class="cpw-next" disabled><i class="ic" data-ic="check"></i> เขียนเสร็จ — ประโยคถัดไป</button>
   </div>
   <div id="cpFree" class="dict-strokes" hidden>
     <div class="dict-stroke-head"><span class="dict-stroke-label">เขียนแบบอิสระ: <span id="cpFreeHint"></span></span></div>
@@ -1078,17 +1080,17 @@
     <div class="cpw-status" id="cpFreeStatus"></div>
     <div class="cpfree-res" id="cpFreeResult" hidden></div>
     <div class="cpfree-actions">
-      <button id="cpFreeUndoBtn" class="big-btn secondary" disabled>↩️ ลบขีดล่าสุด</button>
-      <button id="cpFreeEraseBtn" class="big-btn secondary" aria-pressed="false">🩹 ยางลบ</button>
-      <button id="cpFreeClearBtn" class="big-btn secondary" disabled>🧽 ล้างทั้งหมด</button>
-      <button id="cpFreeCheckBtn" class="cpfree-check">🔍 ตรวจ</button>
+      <button id="cpFreeUndoBtn" class="big-btn secondary" disabled><i class="ic" data-ic="undo"></i> ลบขีดล่าสุด</button>
+      <button id="cpFreeEraseBtn" class="big-btn secondary" aria-pressed="false"><i class="ic" data-ic="eraser"></i> ยางลบ</button>
+      <button id="cpFreeClearBtn" class="big-btn secondary" disabled><i class="ic" data-ic="trash"></i> ล้างทั้งหมด</button>
+      <button id="cpFreeCheckBtn" class="cpfree-check"><i class="ic" data-ic="search"></i> ตรวจ</button>
     </div>
-    <button id="cpFreeNextBtn" class="cpw-next" disabled>✅ ผ่านแล้ว — ประโยคถัดไป</button>
+    <button id="cpFreeNextBtn" class="cpw-next" disabled><i class="ic" data-ic="check"></i> ผ่านแล้ว — ประโยคถัดไป</button>
   </div>
   <div class="spk-actions">
-    <button id="cpListenBtn" class="big-btn secondary">🔊 ฟังประโยค</button>
-    <button id="cpSkipBtn" class="big-btn secondary">⏭ ข้าม</button>
-    <button id="cpNextBtn" class="cp-next">✅ เขียนเสร็จ — ประโยคถัดไป</button>
+    <button id="cpListenBtn" class="big-btn secondary"><i class="ic" data-ic="sound"></i> ฟังประโยค</button>
+    <button id="cpSkipBtn" class="big-btn secondary"><i class="ic" data-ic="next"></i> ข้าม</button>
+    <button id="cpNextBtn" class="cp-next"><i class="ic" data-ic="check"></i> เขียนเสร็จ — ประโยคถัดไป</button>
   </div>
 
   <!-- หน้าต่างแจ้งเตือนยืนยันการล้างข้อความทั้งหมด (โหมดเขียนประโยคแบบอิสระ) -->
@@ -1099,7 +1101,7 @@
       <p class="cpfree-confirm-desc">ลายมือที่เขียนไว้ทั้งหมดในประโยคนี้จะถูกลบ ต้องการล้างหรือไม่?</p>
       <div class="cpfree-confirm-actions">
         <button id="cpFreeConfirmNoBtn" class="big-btn secondary" type="button">ยกเลิก</button>
-        <button id="cpFreeConfirmYesBtn" class="big-btn danger" type="button">🗑️ ล้างทั้งหมด</button>
+        <button id="cpFreeConfirmYesBtn" class="big-btn danger" type="button"><i class="ic" data-ic="trash"></i> ล้างทั้งหมด</button>
       </div>
     </div>
   </div>
@@ -1110,8 +1112,8 @@
   <div class="qhud">
     <div class="qhud-side"><div id="tcRound">1</div><span id="tcProg" class="prog-tag">0%</span></div>
     <div class="quiz-btns">
-      <button id="tcMuteBtn" class="icon-btn">🔊</button>
-      <button id="tcQuitBtn" class="icon-btn">✖️</button>
+      <button id="tcMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
+      <button id="tcQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     </div>
   </div>
 
@@ -1126,47 +1128,47 @@
   <div id="tcStatus" class="tc-status" role="status" aria-live="polite"></div>
   <div id="tcResult" class="tc-result" hidden></div>
   <div class="spk-actions">
-    <button id="tcListenBtn" class="big-btn secondary">🔊 ฟังคำ</button>
-    <button id="tcSkipBtn" class="big-btn secondary">⏭ ข้ามคำ</button>
-    <button id="tcCheckBtn" class="cp-next" disabled>✅ ตรวจ</button>
-    <button id="tcRetryBtn" class="big-btn secondary" hidden>🔁 ลองใหม่ช่องที่ผิด</button>
-    <button id="tcNextBtn" class="cp-next" hidden>▶ คำใหม่ (สุ่มไม่ซ้ำ)</button>
+    <button id="tcListenBtn" class="big-btn secondary"><i class="ic" data-ic="sound"></i> ฟังคำ</button>
+    <button id="tcSkipBtn" class="big-btn secondary"><i class="ic" data-ic="next"></i> ข้ามคำ</button>
+    <button id="tcCheckBtn" class="cp-next" disabled><i class="ic" data-ic="check"></i> ตรวจ</button>
+    <button id="tcRetryBtn" class="big-btn secondary" hidden><i class="ic" data-ic="repeat"></i> ลองใหม่ช่องที่ผิด</button>
+    <button id="tcNextBtn" class="cp-next" hidden><i class="ic" data-ic="play"></i> คำใหม่ (สุ่มไม่ซ้ำ)</button>
   </div>
 </div>
 
 <!-- DICTIONARY SCREEN -->
 <div id="dict" class="screen">
   <div class="dict-header">
-    <button id="dictQuitBtn" class="icon-btn">✖️</button>
+    <button id="dictQuitBtn" class="icon-btn" type="button" title="ออกจากเกม" aria-label="ออกจากเกม"><i class="ic" data-ic="close"></i></button>
     <h2 class="dict-title">📚 พจนานุกรมจีน-ไทย</h2>
-    <button id="dictMuteBtn" class="icon-btn">🔊</button>
+    <button id="dictMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
   </div>
   <div class="dict-search">
     <div class="dict-input-wrap">
       <input id="dictInput" type="text" placeholder="พิมพ์พินอินหรือตัวจีน..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <button id="dictClearBtn" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา" hidden>✕</button>
+      <button id="dictClearBtn" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา" hidden><i class="ic" data-ic="close"></i></button>
     </div>
-    <button id="dictSearchBtn" class="icon-btn" title="ค้นหาด้วยข้อความ">🔍</button>
-    <button id="dictAiBtn" class="icon-btn dict-ai-btn" title="ค้นหาด้วย AI: ภาษาไทย → แปลเป็นจีนพร้อมอธิบาย, ภาษาจีน → อธิบายเป็นไทย" aria-label="ค้นหาด้วย AI">🤖</button>
-    <button id="dictBingBtn" class="icon-btn" title="แปลคำนี้ด้วย Bing Translator">🌐</button>
-    <button id="dictMicBtn" class="icon-btn" title="ค้นหาด้วยเสียงพูดภาษาจีน" hidden>🎤</button>
+    <button id="dictSearchBtn" class="icon-btn" title="ค้นหาด้วยข้อความ"><i class="ic" data-ic="search"></i></button>
+    <button id="dictAiBtn" class="icon-btn dict-ai-btn" title="ค้นหาด้วย AI: ภาษาไทย → แปลเป็นจีนพร้อมอธิบาย, ภาษาจีน → อธิบายเป็นไทย" aria-label="ค้นหาด้วย AI"><i class="ic" data-ic="robot"></i></button>
+    <button id="dictBingBtn" class="icon-btn" title="แปลคำนี้ด้วย Bing Translator"><i class="ic" data-ic="globe"></i></button>
+    <button id="dictMicBtn" class="icon-btn" title="ค้นหาด้วยเสียงพูดภาษาจีน" hidden><i class="ic" data-ic="mic"></i></button>
     <button id="dictMicLangBtn" class="icon-btn dict-lang-btn" title="สลับภาษาที่ไมค์ฟัง" hidden>中</button>
-    <button id="dictMicEngBtn" class="icon-btn dict-lang-btn" title="เลือกตัวจดจำเสียง" hidden>🔀</button>
-    <button id="dictWriteBtn" class="icon-btn" title="ค้นหาด้วยลายมือ">✍️</button>
+    <button id="dictMicEngBtn" class="icon-btn dict-lang-btn" title="เลือกตัวจดจำเสียง" hidden><i class="ic" data-ic="shuffle"></i></button>
+    <button id="dictWriteBtn" class="icon-btn" title="ค้นหาด้วยลายมือ"><i class="ic" data-ic="pen"></i></button>
   </div>
   <div id="dictWritePanel" class="dict-write" hidden>
     <div class="dict-write-stage">
       <canvas id="dictWriter" width="220" height="220" aria-label="วาดตัวอักษรจีนด้วยนิ้วหรือเมาส์"></canvas>
-      <button id="dictWriteUndoBtn" class="dict-undo-btn" type="button" title="ย้อนกลับเส้นที่เขียนก่อนหน้า" aria-label="ย้อนกลับเส้นที่เขียนก่อนหน้า" disabled>↩ ย้อนกลับ</button>
+      <button id="dictWriteUndoBtn" class="dict-undo-btn" type="button" title="ย้อนกลับเส้นที่เขียนก่อนหน้า" aria-label="ย้อนกลับเส้นที่เขียนก่อนหน้า" disabled><i class="ic" data-ic="undo"></i> ย้อนกลับ</button>
     </div>
     <div id="dictCharPicker" aria-label="ตัวอักษรที่จดจำได้"></div>
     <p class="dict-write-hint">วาดตัวอักษรจีนบนช่อง — เขียนเรียงกันหลายตัวเป็นคำหรือประโยคยาวๆ ได้เลย ระบบจะเดาให้ด้านล่าง แตะคำที่ถูกเพื่อเพิ่มลงช่องค้นหา แล้วดูคำแปลทั้งประโยคในผลค้นหา</p>
-    <button id="dictWriteClearBtn" class="big-btn secondary">🧹 ล้างลายมือ</button>
+    <button id="dictWriteClearBtn" class="big-btn secondary"><i class="ic" data-ic="trash"></i> ล้างลายมือ</button>
     <button id="dictWriteClearTextBtn" class="big-btn secondary">⌫ ล้างข้อความค้นหา</button>
     <button id="dictWriteCloseBtn" class="big-btn secondary">ปิดโหมดเขียน</button>
   </div>
   <div id="dictResults" class="dict-results">
-    <p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด 🎤 เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ ✍️ เพื่อเขียน</p>
+    <p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด <i class="ic" data-ic="mic"></i> เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ <i class="ic" data-ic="pen"></i> เพื่อเขียน</p>
   </div>
 </div>
 
@@ -1176,7 +1178,7 @@
   <!-- แถบบนแบบ sticky: หัวจอ + ค้นหา + ตัวกรอง อยู่บนตลอดเวลาเลื่อนดูรายการ -->
   <div class="vo-topbar">
     <div class="vo-header">
-      <button id="voBackBtn" class="icon-btn" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก">🔙</button>
+      <button id="voBackBtn" class="icon-btn" title="กลับหน้าหลัก" aria-label="กลับหน้าหลัก"><i class="ic" data-ic="back"></i></button>
       <div class="vo-title-group">
         <h2 class="vo-title">📑 เกมรวมคำศัพท์</h2>
         <div class="vo-cat-indicator" id="voCatIndicator">
@@ -1184,7 +1186,7 @@
           <select id="voCategorySelect" class="vo-category-select" aria-label="สลับหมวดหมู่คำศัพท์"></select>
         </div>
       </div>
-      <button id="voMuteBtn" class="icon-btn" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">🔊</button>
+      <button id="voMuteBtn" class="icon-btn mute-btn" title="ปิดเพลง" aria-label="ปิดเพลง"><i class="ic" data-ic="sound"></i></button>
     </div>
 
     <div class="vo-controls-panel">
@@ -1194,9 +1196,9 @@
 
       <div class="vo-search-row">
         <div class="vo-search-wrap">
-          <span class="vo-search-icon" aria-hidden="true">🔍</span>
+          <span class="vo-search-icon" aria-hidden="true"><i class="ic" data-ic="search"></i></span>
           <input id="voSearchInput" type="search" class="vo-search-input" placeholder="ค้นหาตัวจีน, พินอิน หรือคำแปล..." autocomplete="off">
-          <button id="voSearchClear" class="vo-search-clear" title="ล้างการค้นหา" aria-label="ล้างการค้นหา" hidden>✕</button>
+          <button id="voSearchClear" class="vo-search-clear" title="ล้างการค้นหา" aria-label="ล้างการค้นหา" hidden><i class="ic" data-ic="close"></i></button>
         </div>
         <div class="vo-stats" id="voStatsBadge">กำลังโหลดคำศัพท์...</div>
       </div>
@@ -1213,16 +1215,16 @@
         </button>
         <div class="vo-audio-actions">
           <button id="voPlayAllBtn" class="vo-action-btn" type="button" title="เล่นเสียงคำศัพท์อัตโนมัติตามลำดับ">
-            ▶ เล่นเสียงวน
+            <i class="ic" data-ic="play"></i> เล่นเสียงวน
           </button>
           <button id="voPlayRandomBtn" class="vo-action-btn" type="button" title="สุ่มเล่นเสียงคำศัพท์ (ไม่ตามลำดับในกอง)">
-            🔀 เล่นเสียงสุ่มคำ
+            <i class="ic" data-ic="shuffle"></i> เล่นเสียงสุ่มคำ
           </button>
         </div>
       </div>
 
       <div class="vo-now-playing" id="voNowPlaying" hidden>
-        <span class="vo-np-label" aria-hidden="true">🔊</span>
+        <span class="vo-np-label" aria-hidden="true"><i class="ic" data-ic="sound"></i></span>
         <span class="vo-np-zh" id="voNpZh" lang="zh"></span>
         <span class="vo-np-py" id="voNpPy"></span>
         <span class="vo-np-th" id="voNpTh"></span>
@@ -1245,7 +1247,7 @@
 <!-- STROKE POPUP (เกมรวมคำศัพท์) — แตะการ์ดคำศัพท์เพื่อเปิดวิธีเขียนเส้นขีดรายตัว -->
 <div id="voStrokePopup" class="vo-stroke-popup" role="dialog" aria-modal="true" aria-label="วิธีเขียนตัวอักษรจีน" hidden>
   <div class="vo-stroke-card">
-    <button id="voStrokeClose" class="vo-stroke-close" type="button" title="ปิด" aria-label="ปิด">✕</button>
+    <button id="voStrokeClose" class="vo-stroke-close" type="button" title="ปิด" aria-label="ปิด"><i class="ic" data-ic="close"></i></button>
     <div class="vo-stroke-head">
       <span id="voStrokeZh" class="vo-stroke-zh" lang="zh"></span>
       <span id="voStrokePy" class="vo-stroke-py"></span>
@@ -1256,8 +1258,8 @@
       <div id="voStrokeStatus" class="vo-stroke-status"></div>
     </div>
     <div class="vo-stroke-actions">
-      <button id="voStrokeReplay" class="vo-action-btn" type="button" title="เล่นภาพเส้นขีดซ้ำ">🔁 เล่นซ้ำ</button>
-      <button id="voStrokeSound" class="vo-action-btn" type="button" title="ฟังเสียงคำศัพท์">🔊 ฟังเสียง</button>
+      <button id="voStrokeReplay" class="vo-action-btn" type="button" title="เล่นภาพเส้นขีดซ้ำ"><i class="ic" data-ic="repeat"></i> เล่นซ้ำ</button>
+      <button id="voStrokeSound" class="vo-action-btn" type="button" title="ฟังเสียงคำศัพท์"><i class="ic" data-ic="sound"></i> ฟังเสียง</button>
     </div>
     <div id="voStrokeChars" class="vo-stroke-chars" hidden></div>
   </div>
@@ -1265,7 +1267,7 @@
 
 <!-- WORD POPUP — แตะคำในประโยค (เกมเขียนเป็นประโยค) เพื่อดูคำแปลไทยรายคำ ลอยอยู่เหนือคำนั้น -->
 <div id="cpWordPopup" hidden>
-  <button id="cpWordCloseBtn" class="cpw-close" type="button" title="ปิด" aria-label="ปิด">✕</button>
+  <button id="cpWordCloseBtn" class="cpw-close" type="button" title="ปิด" aria-label="ปิด"><i class="ic" data-ic="close"></i></button>
   <div id="cpWordTitle" class="cpw-zh" lang="zh"></div>
   <div id="cpWordPy" class="cpw-py"></div>
   <div id="cpWordTh" class="cpw-th"></div>
@@ -1296,7 +1298,7 @@
       </div>
       <button id="aiHistoryBtn" class="ai-close" type="button" title="ประวัติการแชท" aria-label="ประวัติการแชท" aria-expanded="false" hidden>🕘</button>
       <button id="aiPanelSettings" class="ai-close" type="button" title="ตั้งค่า AI / เปลี่ยนโมเดล" aria-label="ตั้งค่า AI">⚙️</button>
-      <button id="aiPanelClose" class="ai-close" type="button" title="ปิด" aria-label="ปิด">✕</button>
+      <button id="aiPanelClose" class="ai-close" type="button" title="ปิด" aria-label="ปิด"><i class="ic" data-ic="close"></i></button>
     </div>
     <div id="aiPanelBody" class="ai-body">
       <form id="aiSetup" class="ai-setup" hidden>
@@ -1339,7 +1341,7 @@
     <div id="aiPhotoBar" class="ai-photo-bar" hidden>
       <img id="aiPhotoThumb" alt="รูปที่แนบ">
       <span class="ai-photo-note">แนบรูปแล้ว — พิมพ์คำถามเพิ่มได้ หรือกด ส่ง เลย</span>
-      <button id="aiPhotoRemove" class="ai-close ai-photo-remove" type="button" title="เอารูปออก" aria-label="เอารูปออก">✕</button>
+      <button id="aiPhotoRemove" class="ai-close ai-photo-remove" type="button" title="เอารูปออก" aria-label="เอารูปออก"><i class="ic" data-ic="close"></i></button>
     </div>
     <form id="aiAskForm" class="ai-ask" hidden>
       <button id="aiCameraBtn" class="ai-icon-btn" type="button" title="ถ่ายรูป" aria-label="ถ่ายรูป" hidden>📷</button>
@@ -1354,7 +1356,7 @@
 
 <!-- FULLSCREEN IMAGE VIEWER — แตะรูปปก (พอดแคสต์ / เกมอ่านบทความ HSK) แล้วเปิดรูปเต็มจอ -->
 <div id="imgLightbox" class="img-lightbox" role="dialog" aria-modal="true" aria-label="รูปขนาดเต็ม" hidden>
-  <button id="imgLightboxClose" class="img-lightbox-close" type="button" title="ปิด" aria-label="ปิด">✕</button>
+  <button id="imgLightboxClose" class="img-lightbox-close" type="button" title="ปิด" aria-label="ปิด"><i class="ic" data-ic="close"></i></button>
   <img id="imgLightboxImg" alt="">
 </div>
 
@@ -1363,7 +1365,7 @@
   <div class="fc-picker-box">
     <div class="fc-picker-head">
       <h3 id="fcPickerTitle">เลือกหมวดการ์ด</h3>
-      <button id="fcPickerClose" class="fc-picker-x" type="button" title="ปิด" aria-label="ปิด">✕</button>
+      <button id="fcPickerClose" class="fc-picker-x" type="button" title="ปิด" aria-label="ปิด"><i class="ic" data-ic="close"></i></button>
     </div>
     <div class="fc-picker-tools">
       <input id="fcPickerSearch" class="fc-picker-search" type="search" placeholder="🔍 ค้นหาหมวด เช่น สัตว์ ผลไม้ 水果" autocomplete="off" aria-label="ค้นหาหมวด">
@@ -1387,7 +1389,7 @@
 <!-- แถบความคืบหน้าภารกิจ ลอยบนจอขณะเล่น -->
 <div id="missionHud" class="ms-hud" hidden role="status" aria-live="polite">
   <span id="msHudText"></span>
-  <button id="msHudQuit" type="button" title="ออกจากภารกิจ" aria-label="ออกจากภารกิจ">✖</button>
+  <button id="msHudQuit" type="button" title="ออกจากภารกิจ" aria-label="ออกจากภารกิจ"><i class="ic" data-ic="close"></i></button>
 </div>
 
 <!-- หน้าต่างสรุปภารกิจของวันนี้ -->
@@ -1401,7 +1403,7 @@
     <p class="ms-panel-note">ภารกิจรีเซ็ตทุกวันหลังเที่ยงคืน • ระดับ HSK สุ่ม 1–6 ของแต่ละวัน • เกมไหนไม่ผ่านจะวนเล่นเกมนั้นจนกว่าจะผ่าน แล้วไปเกมถัดไปเองโดยไม่ต้องกลับหน้าหลัก</p>
     <div class="ms-actions">
       <button id="missionCloseBtn" class="big-btn secondary" type="button">ปิด</button>
-      <button id="missionStartBtn" class="big-btn" type="button">▶ เริ่มภารกิจประจำวัน</button>
+      <button id="missionStartBtn" class="big-btn" type="button"><i class="ic" data-ic="play"></i> เริ่มภารกิจประจำวัน</button>
     </div>
   </div>
 </div>
@@ -1481,6 +1483,7 @@
 <script src="data/dialogues.js"></script>
 <script src="data/dlg_timing.js"></script>
 <script src="data/zombie_sprites.js"></script>
+<script src="data/meteor_sprites.js"></script>
 <script src="js/01-state.js"></script>
 <script src="js/02-audio.js"></script>
 <script src="js/03-helpers.js"></script>

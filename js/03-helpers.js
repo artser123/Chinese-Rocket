@@ -219,6 +219,23 @@ function softSprite(rgb, size) {
   cc.fillRect(0, 0, size, size);
   return cv;
 }
+/* ---- โหลดภาพสไปรต์ของเกม (อุกกาบาต/ซอมบี้) ----
+   รูปหนึ่งใบ = {img, ok}; decode() ก่อนตั้ง ok กันกระตุกตอนวาดครั้งแรก. onOk เรียกครั้งเดียวเมื่อพร้อมใช้ */
+const crImgs = {};
+function crImg(src, onOk) {
+  let s = crImgs[src];
+  if (s) return s;
+  s = crImgs[src] = { img: new Image(), ok: false };
+  s.img.decoding = "async";
+  s.img.onload = () => {
+    const done = () => { if (s.ok) return; s.ok = true; if (onOk) onOk(); };
+    if (s.img.decode) s.img.decode().then(done, done); else done();
+    setTimeout(done, 1500);                         // decode() ค้างได้ตอนจอถูกซ่อน
+  };
+  s.img.onerror = () => { delete crImgs[src]; };    // เน็ตหลุด → เริ่มเกมรอบหน้าลองใหม่
+  s.img.src = src;
+  return s;
+}
 function seededRng(seed) {
   let s = seed >>> 0;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -258,7 +275,7 @@ resize();
 
 function initStars() {
   stars = [];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 42; i++) {                   // ดาวนิ่งส่วนใหญ่อบอยู่ในภาพท้องฟ้าแล้ว
     const layer = i % 3;
     stars.push({
       x: Math.random(), y: Math.random(),
@@ -274,7 +291,6 @@ initStars();
 // จอเกมยังซ่อนอยู่ → offsetTop = 0 → ใช้ค่าสำรอง ไม่แคช
 const groundY = () => gyCache || (rocketBar.offsetTop ? (gyCache = rocketBar.offsetTop) : H - 90);
 const baseX = () => W / 2;
-const baseY = () => groundY() - 24;
 
 /* ================= Difficulty ================= */
 function fallSpeed() {
@@ -312,6 +328,7 @@ function startGame(level) {
   switchScreen(gameEl);
   // resize หลังจอแสดงแล้ว: groundY อ่าน offsetTop จริง และฉาก (สีตามระดับ HSK) ถูกอบใหม่
   resize();
+  meteorLoadArt();
   meteorResetFx();
   meteorRQ.reset();
   running = true; paused = false;
@@ -345,26 +362,65 @@ function endGame() {
   music.stop();
   stopSpeech();
   sfx.over();
-  showGameOver("💥 เกมจบ!", score,
+  showGameOver("เกมจบ!", score,
     `ทำลายอุกกาบาต ${destroyed} ลูก • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label}`,
-    `cr_best_${catPrefix()}${currentLevel}_${difficulty}`);
+    `cr_best_${catPrefix()}${currentLevel}_${difficulty}`, { mode: "meteor" });
 }
 
 function saveBest(bestKeyStr, scoreVal) {
   if (scoreVal > (+localStorage.getItem(bestKeyStr) || 0)) localStorage.setItem(bestKeyStr, scoreVal);
 }
 
-function showGameOver(title, scoreVal, statsText, bestKeyStr) {
-  $("overTitle").textContent = title;
+// หน้าจบเกม: ภาพประกอบ + ดาว + คะแนนวิ่งขึ้น
+//   opts.mode  = data-mode ของการ์ดบนเมนู (ใช้ไอคอนและชื่อเกมจากการ์ดนั้น)
+//   opts.clear = จบแบบผ่าน (ครบเวลา / ครบกอง) ไม่ใช่ชีวิตหมด, opts.perfect = เล่นครบทั้งกอง
+// ดาวเทียบกับสถิติของตัวเอง (ก่อนเกมนี้): 3 = ทำสถิติใหม่/เท่าเดิม/ครบทั้งกอง, 2 = ได้ครึ่งหนึ่งขึ้นไปหรือจบแบบผ่าน, 1 = มีคะแนน
+let overCountRaf = 0;
+function showGameOver(title, scoreVal, statsText, bestKeyStr, opts = {}) {
   const best = +localStorage.getItem(bestKeyStr) || 0;
   const isBest = scoreVal > best;
   if (isBest) localStorage.setItem(bestKeyStr, scoreVal);
-  $("finalScore").textContent = scoreVal + " คะแนน";
-  $("finalStats").textContent = statsText + ` • สถิติ: ${Math.max(best, scoreVal)}`;
-  $("newBest").textContent = isBest ? "🎉 สถิติใหม่!" : "";
+  const stars = scoreVal <= 0 ? 0 : opts.perfect || scoreVal >= best ? 3 : opts.clear || scoreVal >= best / 2 ? 2 : 1;
+  const result = isBest ? "record" : opts.clear && scoreVal > 0 ? "clear" : "over";
+
+  overEl.dataset.result = result;
+  $("overArt").src = `icons/ui/${result}.webp`;
+  const card = document.querySelector(`.card[data-mode="${opts.mode}"]`);
+  $("overModeIcon").parentElement.hidden = !card;
+  if (card) {
+    $("overModeIcon").src = card.querySelector(".card-icon img").getAttribute("src");
+    $("overModeName").textContent = card.querySelector(".card-title").textContent;
+  }
+  $("overTitle").textContent = title;
+  $("overStars").setAttribute("aria-label", `ได้ ${stars} จาก 3 ดาว`);
+  [...$("overStars").children].forEach((s, i) => { s.className = i < stars ? "on" : ""; });
+  $("newBest").textContent = isBest ? "สถิติใหม่!"
+    : best > scoreVal ? `อีก ${best - scoreVal + 1} คะแนนจะทำลายสถิติ` : best > 0 ? "เท่าสถิติเดิมพอดี" : "";
+  $("finalStats").replaceChildren(...[...statsText.split(" • "), `สถิติ ${Math.max(best, scoreVal)}`].filter(Boolean).map((t) => {
+    const li = document.createElement("li");
+    li.textContent = t;
+    return li;
+  }));
   switchScreen(overEl);
+  overEl.querySelector(".over-body").scrollTop = 0;
+  overCountUp(scoreVal);
+  if (isBest) confettiScreen(overEl, 34);
 }
 
+// ตัวเลขคะแนนวิ่งจาก 0 (แอปถูกพับ/ลดการเคลื่อนไหว = แสดงค่าจริงทันที)
+function overCountUp(to) {
+  cancelAnimationFrame(overCountRaf);
+  const el = $("finalScore");
+  el.textContent = to;
+  if (to <= 0 || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now(), dur = 750;
+  const tick = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / dur));
+    el.textContent = k < 1 ? Math.round(to * (1 - Math.pow(1 - k, 3))) : to;
+    if (k < 1) overCountRaf = requestAnimationFrame(tick);
+  };
+  overCountRaf = requestAnimationFrame(tick);
+}
 /* ================= Fullscreen cover viewer ================= */
 // รูปปกของโหมดพอดแคสต์และเกมอ่านบทความ: แตะแล้วเปิดรูปเต็มจอใน overlay
 // ตัวเดียว (#imgLightbox ใน index.html) ปิดได้ 3 ทาง — ปุ่มกากบาท, แตะพื้นหลัง,

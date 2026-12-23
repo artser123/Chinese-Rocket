@@ -60,8 +60,7 @@ function startMatchingGame(level, mode = quizMode, diff = difficulty, duration =
   $("matchPauseOverlay").classList.remove("show");
   const mark = $("matchProg");
   if (mark) mark.textContent = `${levelDisplayName(level)} • ${MATCH_DIFF[diff].label} • จีน–${matchModeLabel(mode)} • ${matchTimeLabel(duration)}`;
-  $("matchMuteBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
-  $("matchMuteBtn").setAttribute("aria-pressed", String(muted));
+  crSyncMuteIcons();
   switchScreen($("matching"));
   nextMatchingRound();
   updateMatchingHUD();
@@ -227,9 +226,11 @@ if (document.fonts && document.fonts.ready) {
 
 function updateMatchingHUD() {
   const s = matching;
-  $("matchScore").textContent = `${s.score} คะแนน`;
+  $("matchScore").textContent = s.score;
   const seconds = s.duration ? Math.max(0, Math.ceil(s.duration - s.elapsed)) : Math.floor(s.elapsed);
-  $("matchTimer").textContent = `${s.duration ? "เหลือ" : "เล่นไป"} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  $("matchTimerTxt").textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  $("matchTimerIc").dataset.ic = s.duration ? "clock" : "infinity";
+  $("matchTimer").title = s.duration ? "เวลาที่เหลือ" : "เวลาที่เล่นไป (ไม่จำกัด)";
   const urgent = s.duration > 0 && seconds <= 10;
   $("matchTimer").classList.toggle("urgent", urgent);
   $("matchProg").textContent = progPct(s.done.size, s.words.length);
@@ -347,7 +348,7 @@ function endMatchingGame(expired = false) {
   showGameOver(expired ? "หมดเวลา!" : "จบเกมจับคู่", s.score,
     `${levelDisplayName(s.level)} • ${MATCH_DIFF[s.diff].label} • ${matchModeLabel(s.mode)} • ${matchTimeLabel(s.duration)} • ` +
     `จับคู่ ${s.pairs} คู่ • ครบ ${rounds} ชุด • แม่นยำ ${accuracy}% • เล่น ${Math.floor(s.elapsed)} วินาที`,
-    matchingBestKey(s.level, s.diff, s.mode, s.duration));
+    matchingBestKey(s.level, s.diff, s.mode, s.duration), { mode: "matching", clear: true });
 }
 
 function pauseMatchingGame() {
@@ -355,6 +356,7 @@ function pauseMatchingGame() {
   advanceMatching(performance.now());
   if (!matching) return;
   matching.paused = true;
+  music.pause();
   $("matching").classList.add("match-paused");
   $("matchPauseOverlay").classList.add("show");
   renderMatchingCards();
@@ -367,6 +369,7 @@ $("matchResumeBtn").addEventListener("click", () => {
   if (!matching) return;
   matching.paused = false;
   matching.lastTime = performance.now();
+  music.resume();
   $("matching").classList.remove("match-paused");
   $("matchPauseOverlay").classList.remove("show");
   renderMatchingCards();
@@ -387,6 +390,7 @@ $("matchQuitBtn").addEventListener("click", () => {
 $("matchMuteBtn").addEventListener("click", toggleMute);
 
 let bombGame = null, bombWriter = null, bombLibraryPromise = null;
+let bombPen = localStorage.getItem("cr_bomb_pen") === "on"; // เขียนด้วยปากกา = กรอบเขียนเล็กลง 50% (แท็บเล็ต)
 const bombCharData = new Map();
 // เสียงดินสอขีดเขียน ใช้ร่วมกันทั้งเกมเขียนปลดระเบิดและโหมดเขียนในเกมของเกมเขียนเป็นประโยค
 function pencilAllowed() {
@@ -462,13 +466,14 @@ const bombTier = (s) => Math.floor((Math.floor(s.elapsed / 45) + Math.floor(s.de
 const bombFallSeconds = (s) => Math.max(3, (12 - bombTier(s) * 0.65) * (BOMB_DIFF[s.difficulty]?.fallMul ?? 1));
 const bombWriteSeconds = (s, strokes) => Math.max(8, (8 + strokes * 2) * Math.max(0.4, 1 - bombTier(s) * 0.04) * (BOMB_DIFF[s.difficulty]?.writeMul ?? 1));
 
-/* ---- ธีมท้องฟ้าตามระดับความเร็ว (bombTier): กลางวัน → พลบค่ำ → พระอาทิตย์ตก → กลางคืน ---- */
+/* ---- ฉากตามระดับความเร็ว (bombTier): กลางวัน → บ่าย → พระอาทิตย์ตก → พลบค่ำ → กลางคืน
+   ภาพ sprites/bomb/bg<ระดับ>.webp; sky1–3 = สีสำรองระหว่างรอภาพ ---- */
 const BOMB_SKY = [
-  { sky1: "#2f6d9e", sky2: "#79aecb", sky3: "#d8c8a0", far: "#3f6485", near: "#2d4a5d", night: false },
-  { sky1: "#2a4f78", sky2: "#5684a2", sky3: "#bbac86", far: "#375673", near: "#28404f", night: false },
-  { sky1: "#6b3f63", sky2: "#b9705f", sky3: "#edb069", far: "#4e3459", near: "#332338", night: false },
-  { sky1: "#3b2a56", sky2: "#7b3f63", sky3: "#c96a4a", far: "#332a4d", near: "#221b34", night: true },
-  { sky1: "#131a3a", sky2: "#242f5a", sky3: "#463a58", far: "#1b2240", near: "#11162a", night: true },
+  { sky1: "#6fbdf0", sky2: "#8fd0f2", sky3: "#9bd86a", night: false },
+  { sky1: "#7fb4d8", sky2: "#f2d08e", sky3: "#b9cf5a", night: false },
+  { sky1: "#8a5bb0", sky2: "#f58a92", sky3: "#d99a4a", night: false },
+  { sky1: "#332c7c", sky2: "#7a45ac", sky3: "#6c6a9c", night: false },
+  { sky1: "#0d1546", sky2: "#1f3680", sky3: "#2f4f80", night: true },
 ];
 const BOMB_FRAME_PERIMETER = 100;   // pathLength ของ #bombFrameFill (เส้นรอบกรอบเขียน)
 const bombMotionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -477,15 +482,20 @@ const bombQuiet = () => !!(bombMotionQuery && bombMotionQuery.matches);
 /* ================= FX เต็มจอ (particle + แฟลช + สั่นจอ) =================
    canvas ใบเดียวลอยเต็มจอ (position: fixed) เพื่อให้เอฟเฟกต์ระเบิดเล่นต่อได้
    แม้ฉากหลังจะถูกซ่อนตอนสลับไปหน้าผลลัพธ์ — วาดเฉพาะเมื่อมีอนุภาคจริง */
-const bombFx = { canvas: null, ctx: null, parts: [], w: 0, h: 0, fuseAcc: 0 };
+const bombFx = { canvas: null, ctx: null, parts: [], w: 0, h: 0, fuseAcc: 0, fire: [], smoke: null };
 function bombFxInit() {
   if (bombFx.canvas) return;
   bombFx.canvas = $("bombFx");
   bombFx.ctx = bombFx.canvas.getContext("2d");
+  bombFx.fire = ["fire-a", "fire-b"].map((n) => bombPreload(`sprites/bomb/${n}.webp`)); // เปลวไฟสมจริง (พื้นโปร่งใส)
+  bombFx.smoke = bombPreload("sprites/bomb/smoke.webp"); // ควันสมจริง
+  bombPreload("sprites/bomb/bomb-safe.webp");
+  bombPreload("sprites/bomb/bomb-panic.webp");
+  bombPreload("sprites/bomb/bomb-sad.webp");
 }
 function bombFxResize() {
   bombFxInit();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // เต็มจอ — ภาพนุ่มอยู่แล้ว ไม่ต้องถึง 2
   const w = window.innerWidth, h = window.innerHeight;
   bombFx.w = w; bombFx.h = h;
   bombFx.canvas.width = Math.floor(w * dpr);
@@ -520,12 +530,21 @@ function bombFxUpdate(dt) {
       c.beginPath(); c.arc(p.x, p.y, p.r * (1 + p.age * 7), 0, Math.PI * 2); c.stroke();
       c.restore(); continue;
     }
-    if (p.kind === "smoke") {
-      const rr = p.r * (1 + p.age * 1.8);
-      const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
-      g.addColorStop(0, p.color); g.addColorStop(1, "rgba(0,0,0,0)");
-      c.save(); c.globalAlpha = t * 0.4; c.fillStyle = g;
-      c.beginPath(); c.arc(p.x, p.y, rr, 0, Math.PI * 2); c.fill();
+    if (p.kind === "smoke" || p.kind === "fire") {
+      const fire = p.kind === "fire", im = fire ? bombFx.fire[p.im] : bombFx.smoke;
+      if (p.age < 0 || !im || !im.naturalWidth) continue; // age ติดลบ = รอคิวเริ่ม
+      const k = p.age / p.life;
+      // ไฟ: พองเร็วมากแล้วชะลอ (แรงระเบิด) ก่อนมอด; ควัน: โผล่ตามหลังไฟ ลอยขึ้นและค่อย ๆ ขยาย
+      const rr = fire ? p.r * (0.25 + 0.75 * (1 - Math.pow(1 - k, 4))) : p.r * (0.55 + 0.75 * Math.sqrt(k));
+      const alpha = fire ? Math.min(1, (1 - k) * 2.1) : Math.min(1, k * 7) * Math.pow(1 - k, 0.8) * 0.9;
+      c.save();
+      c.translate(p.x, p.y); c.rotate(p.rot + p.age * p.spin);
+      c.globalAlpha = alpha;
+      c.drawImage(im, -rr, -rr, rr * 2, rr * 2);
+      if (fire && k < 0.45) { // แกนไฟสว่างจ้าช่วงแรก
+        c.globalCompositeOperation = "lighter"; c.globalAlpha = (0.45 - k) * 1.6;
+        c.drawImage(im, -rr, -rr, rr * 2, rr * 2);
+      }
       c.restore(); continue;
     }
     c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, t * 1.5);
@@ -544,14 +563,22 @@ const BOMB_OK_COLORS = ["#9dffbc", "#3ce07f", "#8fd3ff", "#ffd76a", "#ffffff"];
 function bombExplode(x, y) {
   if (bombQuiet()) return;
   bombFxResize();
-  bombFxAdd({ kind: "ring", x, y, vx: 0, vy: 0, r: 18, life: 0.5, age: 0, color: "#ffd08a" });
-  for (let i = 0; i < 46; i++) {
-    const a = rand(0, Math.PI * 2), sp = rand(90, 420);
-    bombFxAdd({ kind: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8, r: rand(2, 5), life: rand(0.35, 0.8), age: 0, color: pick(BOMB_SFX_COLORS), grav: 520, drag: 0.965 });
+  const size = Math.min(300, Math.min(bombFx.w, bombFx.h) * 0.48);
+  // bombFxUpdate วาดจากท้ายรายการมาต้น: ใส่ก่อน = อยู่บนสุด → สะเก็ดไฟ, เปลวไฟ, ควัน (หลังสุด)
+  for (let i = 0; i < 54; i++) {
+    const a = rand(0, Math.PI * 2), sp = rand(120, 560);
+    bombFxAdd({ kind: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.85, r: rand(1.2, 3.4), life: rand(0.45, 1.1), age: 0, color: pick(BOMB_SFX_COLORS), grav: 460, drag: 0.965 });
   }
-  for (let i = 0; i < 14; i++) {
-    const a = rand(0, Math.PI * 2), sp = rand(20, 90);
-    bombFxAdd({ kind: "smoke", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: rand(18, 40), life: rand(0.7, 1.3), age: 0, color: "rgba(72,84,104,.85)", drag: 0.95 });
+  bombFxAdd({ kind: "ring", x, y, vx: 0, vy: 0, r: 22, life: 0.45, age: 0, color: "#ffd08a" });
+  // ไฟ 5 ลูกเหลื่อมเวลา/มุม/ขนาด ให้ดูปั่นป่วนไม่ซ้ำกัน
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.57 + rand(-0.4, 0.4), d = size * 0.36;
+    bombFxAdd({ kind: "fire", im: i % 2 ? 0 : 1, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.85, vx: Math.cos(a) * 70, vy: Math.sin(a) * 50 - 45, r: size * rand(0.48, 0.7), life: rand(0.7, 1.05), age: -rand(0.03, 0.24), rot: rand(0, 6.28), spin: rand(-0.5, 0.5), drag: 0.96 });
+  }
+  bombFxAdd({ kind: "fire", im: 0, x, y, vx: 0, vy: -14, r: size, life: 1.0, age: 0, rot: rand(-0.5, 0.5), spin: 0.12, drag: 0.98 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + rand(-0.3, 0.3), d = size * rand(0.3, 0.62);
+    bombFxAdd({ kind: "smoke", x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, vx: Math.cos(a) * rand(30, 80), vy: Math.sin(a) * 40 - rand(45, 100), r: size * rand(0.42, 0.68), life: rand(0.95, 1.4), age: -rand(0.04, 0.2), rot: rand(0, 6.28), spin: rand(-0.35, 0.35), drag: 0.975 });
   }
   bombShakeScreen();
   bombFlash("rgba(255,236,200,.9)");
@@ -594,10 +621,41 @@ function bombFlash(color) {
 // ตำแหน่งปะทุ (พิกัด viewport) — ใช้ตัวระเบิดจริงถ้ายังมองเห็น ไม่งั้นใช้ตำแหน่งที่จำไว้
 function bombBlastPoint() {
   const r = $("bombBody").getBoundingClientRect();
-  if (bombGame?.phase === "falling" && r.width) return { x: r.left + r.width / 2, y: r.top + Math.min(24, r.height * 0.25) };
+  if (bombGame?.phase === "falling" && r.width) return { x: r.left + r.width / 2, y: r.top + r.height * 0.56 };
   const s = bombGame;
   if (s && s.lastBombPos) return s.lastBombPos;
   return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+}
+// ฉากหลัง 2 ชั้น: โหลดภาพใหม่ลงชั้นที่ซ่อนอยู่ พร้อมแล้วค่อยจางสลับ + โหลดภาพระดับถัดไปรอไว้
+const bombBgSrc = (t) => `sprites/bomb/bg${t}.webp`;
+function bombPreload(src) { const im = new Image(); im.decoding = "async"; im.src = src; return im; }
+function bombSetBackdrop(t) {
+  const a = $("bombBgA"), b = $("bombBgB");
+  const cur = a.classList.contains("on") ? a : b, next = cur === a ? b : a;
+  if (cur.classList.contains("on") && cur.dataset.t === String(t)) return;
+  next.dataset.t = t;
+  next.onload = () => {
+    if (next.dataset.t !== String(t)) return;
+    next.classList.add("on");
+    cur.classList.remove("on");
+  };
+  next.src = bombBgSrc(t);
+  if (next.complete && next.naturalWidth) next.onload();
+  if (t + 1 < BOMB_SKY.length) bombPreload(bombBgSrc(t + 1));
+}
+// สายไฟ 3 สีจากขั้วใต้ตัวระเบิดไปที่ป้ายพินอิน (ตำแหน่งขั้ว x = -0.46 / 0 / 0.46 ของโมเดลกว้าง 2.36)
+const BOMB_WIRE_COLORS = [["#7d120b", "#e2281c", "#ff9a8c"], ["#0b2f73", "#1f6fe0", "#9cc8ff"], ["#8a5a00", "#f0b010", "#fff0a8"]];
+function bombDrawWires() {
+  const svg = $("bombWires"), w = svg.clientWidth, h = svg.clientHeight, bw = $("bombBody").offsetWidth;
+  if (!w || !bw) return;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const opts = [...$("bombOptions").children];
+  svg.innerHTML = opts.map((o, i) => {
+    const x0 = w / 2 + (i - 1) * 0.195 * bw, x1 = o.offsetLeft + o.offsetWidth / 2, y1 = h - 4;
+    const d = `M${x0} 0 C${x0} ${h * 0.85} ${x1} ${h * 0.05} ${x1} ${y1}`;
+    const [dark, mid, light] = BOMB_WIRE_COLORS[i % 3];
+    return `<path d="${d}" stroke="${dark}" stroke-width="8"/><path d="${d}" stroke="${mid}" stroke-width="6"/><path d="${d}" stroke="${light}" stroke-width="1.6" transform="translate(-1.3 0)" opacity=".85"/>`;
+  }).join("");
 }
 // ธีมท้องฟ้า + ป้าย "ระดับใหม่"
 function applyBombSky(tier) {
@@ -608,8 +666,7 @@ function applyBombSky(tier) {
   arena.style.setProperty("--sky-1", sky.sky1);
   arena.style.setProperty("--sky-2", sky.sky2);
   arena.style.setProperty("--sky-3", sky.sky3);
-  arena.style.setProperty("--hills-far", sky.far);
-  arena.style.setProperty("--hills-near", sky.near);
+  bombSetBackdrop(t);
   arena.classList.toggle("bomb-night", sky.night);
   if (s) {
     const prev = s.skyTier;
@@ -672,7 +729,7 @@ function updateBombHUD() {
   const s = bombGame;
   if (!s) return;
   const scoreEl = $("bombScore");
-  scoreEl.textContent = `${s.score} คะแนน`;
+  scoreEl.textContent = s.score;
   if (s.hudScore !== undefined && s.score > s.hudScore) {
     scoreEl.classList.remove("pop");
     void scoreEl.offsetWidth;
@@ -681,9 +738,14 @@ function updateBombHUD() {
   s.hudScore = s.score;
   const livesEl = $("bombLives");
   // โหมดภารกิจ: ไม่มีชีวิตให้หัก — ผ่านเมื่อปลดระเบิดครบ 20 คำ (คำที่เลือกพินอินผิดไม่ถูกนับ)
-  livesEl.textContent = s.mission
-    ? `📖 ปลดแล้ว ${s.defused} / 20 คำ • ♾️`
-    : `ชีวิต ${s.lives} / 3 ${"💣".repeat(Math.max(0, s.lives))}`;
+  if (s.mission) {
+    delete livesEl.dataset.lives;
+    crIconText(livesEl, `${s.defused}/20 ♾`);
+    livesEl.title = "ปลดระเบิดให้ครบ 20 คำ (ไม่จำกัดชีวิต)";
+  } else {
+    crLives(livesEl, s.lives, "bomb");
+    livesEl.title = "";
+  }
   if (s.hudLives !== undefined && s.lives < s.hudLives) {
     livesEl.classList.remove("lost");
     void livesEl.offsetWidth;
@@ -718,10 +780,9 @@ function startBombGame(level, diff = difficulty, opts = null) {
   bombFxClear();
   $("bombFlash").classList.remove("show");
   $("bombOutlinePlay").checked = $("bombOutlineSetup").checked;
-  $("bombLevel").textContent = `${levelDisplayName(level)} • ${BOMB_DIFF[diff].label} • ${words.length} คำ • ไม่ซ้ำจนกว่าจะครบชุด`
-    + (bombGame.mission ? " • 📖 ภารกิจ: ปลดระเบิดครบ 20 คำ (ไม่จำกัดชีวิต/เวลา)" : "");
-  $("bombMuteBtn").textContent = muted ? "เปิดเสียง" : "ปิดเสียง";
-  $("bombMuteBtn").setAttribute("aria-pressed", String(muted));
+  $("bombLevel").textContent = `${levelDisplayName(level)} • ${words.length} คำ`
+    + (bombGame.mission ? " • ภารกิจ: ปลดให้ครบ 20 คำ" : "");
+  crSyncMuteIcons();
   switchScreen($("bomb"));
   music.start("bomb");
   updateBombHUD();
@@ -787,6 +848,7 @@ async function prepareBombWord() {
     }
     if (choices.length !== 3) throw new Error("ตัวเลือกพินอินไม่เพียงพอ");
     $("bombWord").textContent = s.word[0];
+    $("bombWord").style.setProperty("--n", s.chars.length);
     $("bombOptions").replaceChildren();
     for (const text of shuffle(choices)) {
       const button = document.createElement("button");
@@ -801,6 +863,7 @@ async function prepareBombWord() {
     s.lastTime = performance.now();
     $("bombDrop").hidden = false;
     showBombView("bombArena");
+    bombDrawWires();
     renderBombFall();
     updateBombHUD();
   } catch (error) {
@@ -819,7 +882,7 @@ function renderBombFall() {
   const s = bombGame;
   if (!s || s.phase !== "falling") return;
   const arena = $("bombArena");
-  const distance = Math.max(0, arena.clientHeight - 48 - 78 - $("bombDrop").offsetHeight);
+  const distance = Math.max(0, arena.clientHeight - 48 - $("bombDrop").offsetTop - $("bombDrop").offsetHeight);
   const prog = 1 - Math.max(0, s.remaining) / s.fallDuration;
   const y = distance * prog;
   $("bombDrop").style.transform = `translate(-50%, ${y}px)`;
@@ -827,9 +890,10 @@ function renderBombFall() {
   const danger = Math.min(1, Math.max(0, (prog - 0.7) / 0.3));
   arena.style.setProperty("--bomb-danger", danger.toFixed(2));
   arena.classList.toggle("bomb-alarm", danger > 0.3);
-  const r = $("bombDrop").getBoundingClientRect();
-  const fp = { x: r.left + r.width / 2, y: r.top + Math.min(24, r.height * 0.25) };
-  s.lastBombPos = fp;
+  // ปลายชนวนในภาพระเบิด (58.5 %, 4.3 %) = จุดที่ประกายไฟพุ่ง; กลางตัว = จุดระเบิด
+  const r = $("bombDrop").getBoundingClientRect(), bw = $("bombBody").offsetWidth;
+  const fp = { x: r.left + r.width / 2 + bw * 0.085, y: r.top + bw * 0.038 };
+  s.lastBombPos = { x: r.left + r.width / 2, y: r.top + bw * 0.5 };
   const tube = bombFx.canvas.getBoundingClientRect();
   s.fuseWorld = { x: fp.x - tube.left, y: fp.y - tube.top };
 }
@@ -851,7 +915,16 @@ function answerBomb(pinyin = null) {
 function resizeBombWriter() {
   if (!bombWriter || $("bombWriting").hidden) return;
   const size = $("bombWriter").clientWidth;
-  if (size) bombWriter.updateDimensions({ width: size, height: size, padding: 16 });
+  if (size) bombWriter.updateDimensions({ width: size, height: size, padding: bombPen ? Math.round(size * .06) : 16 });
+}
+
+function bombSyncPen() {
+  $("bombWriterFrame").classList.toggle("pen", bombPen);
+  document.querySelectorAll(".bpen-btn").forEach((b) => {
+    const on = (b.dataset.pen === "on") === bombPen;
+    b.classList.toggle("selected", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
 }
 
 async function beginBombCharacter() {
@@ -960,11 +1033,23 @@ function renderBombTimer() {
   music.setIntensity(1 - frac); // ยิ่งใกล้หมดเวลา ดนตรียิ่งเข้มข้น (adaptive)
 }
 
+// ข้อความบนจอของตัวระเบิดในหน้าผล — วนครบทุกข้อความก่อนซ้ำ (เริ่มจากข้อความสุ่ม)
+const BOMB_CHEERS = {
+  success: ["เก่งมาก!", "เยี่ยมไปเลย!", "สุดยอด!", "แม่นมาก!", "ยอดเยี่ยม!"],
+  failure: ["ไม่เป็นไรนะ", "สู้ ๆ นะ!", "ลองใหม่ได้!", "เกือบแล้ว!", "อย่าเพิ่งท้อ!"],
+};
+const bombCheerAt = { success: Math.floor(Math.random() * 5), failure: Math.floor(Math.random() * 5) };
+function bombCheer(kind) {
+  const list = BOMB_CHEERS[kind];
+  return list[bombCheerAt[kind]++ % list.length];
+}
+
 function resolveBomb(success, reason = "") {
   const s = bombGame;
   if (!s || s.paused || !["falling", "writing"].includes(s.phase)) return;
+  const inScene = s.phase === "falling" && !success && !bombQuiet(); // ระเบิดกลางฉาก: ให้เห็นไฟก่อนค่อยขึ้นหน้าผล
   s.phase = "feedback";
-  s.remaining = 3.5;
+  s.remaining = inScene ? 4.4 : 3.5;
   pencilSound.stop();
   bombWriter?.cancelQuiz();
   if (success) {
@@ -983,6 +1068,7 @@ function resolveBomb(success, reason = "") {
     bombExplode(p.x, p.y);
   }
   $("bombFeedback").className = `bomb-message ${success ? "success" : "failure"}`;
+  $("bombResultMsg").textContent = bombCheer(success ? "success" : "failure");
   $("bombResultTitle").textContent = success ? "ปลดระเบิดสำเร็จ!" : `ระเบิดแล้ว! ${reason}`;
   $("bombRevealWord").textContent = s.word[0];
   $("bombRevealPinyin").textContent = s.word[1];
@@ -993,8 +1079,16 @@ function resolveBomb(success, reason = "") {
       ? `ไม่เสียชีวิต • คำนี้ไม่ถูกนับ • ปลดแล้ว ${s.defused} / 20 คำ • ลองคำใหม่ต่อ`
       : `เสีย 1 ชีวิต • เหลือ ${s.lives} / 3${s.lives ? " • ลองคำใหม่กัน" : " • เกมจบ"}`;
   $("bombNextBtn").textContent = s.lives || s.mission ? "ลูกถัดไป" : "ดูผลคะแนน";
-  showBombView("bombFeedback");
-  $("bombNextBtn").focus({ preventScroll: true });
+  const showResult = () => {
+    if (bombGame !== s || s.phase !== "feedback") return;
+    showBombView("bombFeedback");
+    if (!s.paused) $("bombNextBtn").focus({ preventScroll: true });
+  };
+  if (inScene) {
+    $("bombDrop").hidden = true;
+    $("bombArena").classList.remove("bomb-alarm");
+    setTimeout(showResult, 900);
+  } else showResult();
   updateBombHUD();
 }
 
@@ -1031,7 +1125,7 @@ function continueBombGame() {
   stopBombGame();
   sfx.over();
   showGameOver("จบเกมเขียนปลดระเบิด", s.score,
-    `${levelDisplayName(s.level)} • ปลดระเบิด ${s.defused} ลูก • โบนัสพินอิน ${s.bonuses} ครั้ง`, bombBestKey(s.level, s.difficulty));
+    `${levelDisplayName(s.level)} • ปลดระเบิด ${s.defused} ลูก • โบนัสพินอิน ${s.bonuses} ครั้ง`, bombBestKey(s.level, s.difficulty), { mode: "bomb" });
 }
 
 function pauseBombGame() {
@@ -1041,7 +1135,7 @@ function pauseBombGame() {
   if (bombGame !== s) return;
   s.paused = true;
   pencilSound.stop();
-  music.stop();
+  music.pause();
   $("bomb").classList.add("bomb-paused");
   $("bombPauseOverlay").classList.add("show");
   stopSpeech();
@@ -1055,7 +1149,7 @@ function resumeBombGame() {
   s.lastTime = performance.now();
   $("bomb").classList.remove("bomb-paused");
   $("bombPauseOverlay").classList.remove("show");
-  music.start("bomb");
+  music.resume();
   $("bombPauseBtn").focus();
   if (s.pendingComplete) completeBombCharacter();
 }
@@ -1096,6 +1190,15 @@ $("bombResumeBtn").addEventListener("click", resumeBombGame);
 $("bombQuitBtn").addEventListener("click", quitBombGame);
 $("bombPauseQuitBtn").addEventListener("click", quitBombGame);
 $("bombMuteBtn").addEventListener("click", toggleMute);
+$("bombPenSelect").addEventListener("click", (e) => {
+  const btn = e.target.closest(".bpen-btn");
+  if (!btn) return;
+  sfx.click();
+  bombPen = btn.dataset.pen === "on";
+  localStorage.setItem("cr_bomb_pen", bombPen ? "on" : "off");
+  bombSyncPen();
+});
+bombSyncPen();
 $("bombOutlineSetup").addEventListener("change", () => {
   $("bombOutlinePlay").checked = $("bombOutlineSetup").checked;
   syncBombOutline();
@@ -1115,7 +1218,7 @@ document.addEventListener("pointerup", stopPencilPointer, true);
 document.addEventListener("pointercancel", stopPencilPointer, true);
 window.addEventListener("blur", () => pencilSound.stop());
 new ResizeObserver(resizeBombWriter).observe($("bombWriter"));
-window.addEventListener("resize", renderBombFall);
+window.addEventListener("resize", () => { bombDrawWires(); renderBombFall(); });
 window.addEventListener("resize", bombFxResize);
 
 let selectedLevel = null;

@@ -1,10 +1,10 @@
 "use strict";
 /* ================= Handwriting copy mode (เกมคัดลายมือ) ================= */
-// สุ่ม "คำ" ตามระดับ HSK แล้วให้คัดคำเดิมหลายช่อง (จำนวนช่องเลือกได้ 4/6/8/10 — คำหลายตัว = เขียนหลายตัวเรียงกันในช่องเดียว)
+// สุ่ม "คำ" ตามระดับ HSK แล้วให้คัดคำเดิมหลายช่อง (จำนวนช่องเลือกได้ 2/4/6/8/10 — คำหลายตัว = เขียนหลายตัวเรียงกันในช่องเดียว)
 // ตรวจทีละขีดด้วย HanziWriter.quiz (เหมือนโหมดเขียนในเกมของเกมเขียนเป็นประโยค)
 // แต่ "เลื่อนการโชว์คะแนน" ไปตอนกด ✅ ตรวจ — เขียนครบทุกช่องแล้วจึงคิดคะแนน + ไฮไลต์ขีดที่ผิด
 // แล้วสุ่มคำใหม่แบบไม่ซ้ำจนครบกอง (เล่นครบกองแล้วสับใหม่ คำแรกไม่ซ้ำคำเดิม)
-const TC_SLOT_OPTS = [4, 6, 8, 10];
+const TC_SLOT_OPTS = [2, 4, 6, 8, 10];
 const tcClampSlots = (n) => (TC_SLOT_OPTS.includes(+n) ? +n : 10);
 let tcSlots = tcClampSlots(localStorage.getItem("cr_trace_slots"));
 let tc = null;
@@ -59,7 +59,7 @@ function startTraceGame(level) {
   $("tcCheckBtn").hidden = false;
   $("tcRetryBtn").hidden = true;
   $("tcNextBtn").hidden = true;
-  $("tcMuteBtn").textContent = muted ? "🔇" : "🔊";
+  crSyncMuteIcons();
   nextTraceWord();
 }
 
@@ -465,6 +465,8 @@ $("cards").addEventListener("click", (e) => {
   }
   const isMatching = gameMode === "matching";
   const arcade = gameMode === "meteor" || gameMode === "zombie";
+  if (gameMode === "meteor") meteorLoadArt();
+  if (gameMode === "zombie") zLoadArt();          // โหลดภาพตั้งแต่หน้าตั้งค่า เริ่มเกมแล้วเห็นครบทันที
   $("setupTitle").textContent = MODE_TITLES[gameMode];
   $("diffRow").style.display = arcade || isMatching || gameMode === "bomb" ? "" : "none";
   $("timeRow").style.display = gameMode === "zombie" || isMatching ? "" : "none";
@@ -475,6 +477,7 @@ $("cards").addEventListener("click", (e) => {
   $("lifeRow").style.display = noLives ? "none" : "";
   $("nextRow").style.display = noLives ? "none" : "";
   $("bombSetupRow").style.display = gameMode === "bomb" ? "" : "none";
+  $("bombPenRow").style.display = gameMode === "bomb" ? "" : "none";
   $("spkStrictRow").style.display = gameMode === "speak" ? "" : "none";
   $("lisTypeRow").style.display = gameMode === "listen" ? "" : "none";
   $("lisSpeedRow").style.display = gameMode === "listen" ? "" : "none";
@@ -666,7 +669,7 @@ $("cpOutlineSelect").addEventListener("click", (e) => {
 });
 
 // โหมดคัดลายมือ: เปิด/ปิดเส้นนำการเขียน (ปิด = ใบ้ลำดับขีดถัดไปเมื่อเขียนผิด)
-// โหมดคัดลายมือ: จำนวนช่องที่ต้องคัด (4/6/8/10 ช่อง) — มีผลกับการเล่นรอบถัดไป
+// โหมดคัดลายมือ: จำนวนช่องที่ต้องคัด (2/4/6/8/10 ช่อง) — มีผลกับการเล่นรอบถัดไป
 $("tcSlotsSelect").addEventListener("click", (e) => {
   const btn = e.target.closest(".tcs-btn");
   if (!btn) return;
@@ -709,11 +712,13 @@ $("startBtn").addEventListener("click", () => {
 $("pauseBtn").addEventListener("click", () => {
   if (!running || paused) return;
   paused = true;
+  music.pause();
   sfx.click();
   $("pauseOverlay").classList.add("show");
 });
 $("resumeBtn").addEventListener("click", () => {
   paused = false;
+  music.resume();
   sfx.click();
   $("pauseOverlay").classList.remove("show");
   lastTime = performance.now();
@@ -742,10 +747,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && spk && !spkNativeActive) spkStopAll();
   if (document.hidden && running && !paused) {
     paused = true;
+    music.pause();
     $("pauseOverlay").classList.add("show");
   }
   if (document.hidden && zb && !zb.paused) {
     zb.paused = true;
+    music.pause();
     $("zPauseOverlay").classList.add("show");
   }
   // โหมดฝึกฟังใช้ native media playback; ขณะเล่นขอ Screen Wake Lock ด้วย (จอไม่ดับ

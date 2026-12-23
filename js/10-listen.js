@@ -191,8 +191,8 @@ function crSleepRender() {
     if (view.stamp === stamp) continue;
     view.stamp = stamp;
     view.button.setAttribute("aria-pressed", String(on));
-    if (view.showTime) view.button.textContent = on ? `🌙 ${crSleepFormat(left)}` : view.idleLabel;
-    if (view.hint) view.hint.textContent = on ? `⏱ ${crSleepFormat(left)}` : (view.idleHint || "");
+    if (view.showTime) crIconText(view.button, on ? `🌙 ${crSleepFormat(left)}` : view.idleLabel);
+    if (view.hint) crIconText(view.hint, on ? `⏱ ${crSleepFormat(left)}` : (view.idleHint || ""));
     for (const option of view.options.querySelectorAll(".sleep-opt")) {
       option.setAttribute("aria-pressed", String(Number(option.dataset.minutes) === view.minutes));
     }
@@ -504,7 +504,7 @@ function lisPausePlayback() {
   crSetPlaybackState(false);
   clearTimeout(lis.timer);
   lis.timer = null;
-  $("lisPlayBtn").textContent = "▶ เล่นต่อ";
+  crIconText($("lisPlayBtn"), "▶ เล่นต่อ");
   $("lisCard").classList.remove("playing");
   lisStopMedia();
   stopSpeech();
@@ -517,7 +517,7 @@ function lisSkipTrack() {
   if (!lis) return;
   lis.playing = true;
   crSetPlaybackState(true);
-  $("lisPlayBtn").textContent = "⏸ พัก";
+  crIconText($("lisPlayBtn"), "⏸ พัก");
   lisAdvance();
   lisSyncMediaButtons();
 }
@@ -594,7 +594,7 @@ function lisReplayBtnClick() {
   lis.timer = null;
   lis.playing = true;
   crSetPlaybackState(true);
-  $("lisPlayBtn").textContent = "⏸ พัก";
+  crIconText($("lisPlayBtn"), "⏸ พัก");
   lisPlayCurrent();
   lisSyncMediaButtons();
 }
@@ -691,7 +691,7 @@ function startListenGame(level) {
   $("lisLabel").textContent = lis.type === "sent"
     ? "ฟังประโยคจีนแล้วตามด้วยคำแปลไทย — เล่นวนไปเรื่อยๆ"
     : "ฟังคำจีนแล้วตามด้วยคำแปล — เล่นวนไปเรื่อยๆ";
-  $("lisPlayBtn").textContent = "⏸ พัก";
+  crIconText($("lisPlayBtn"), "⏸ พัก");
   $("lisCount").textContent = "0";
   $("lisProg").textContent = "0%";
   crSetPlaybackState(true);

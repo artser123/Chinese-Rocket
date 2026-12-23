@@ -25,7 +25,7 @@ function dictMicLangUi() {
 }
 function dictMicEngUi() {
   const engBtn = $("dictMicEngBtn");
-  engBtn.textContent = MIC_ENGINES[dictMicEngine].icon;
+  crIconText(engBtn, MIC_ENGINES[dictMicEngine].icon);
   engBtn.title = "ตัวจดจำเสียง: " + MIC_ENGINES[dictMicEngine].label + " — แตะเพื่อสลับ (ใช้ร่วมกับโหมดฝึกพูด)";
 }
 
@@ -52,7 +52,7 @@ function startDict() {
   stopSpeech();
   dictInput.value = "";
   dictUpdateClearBtn();
-  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด 🎤 เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ ✍️ เพื่อเขียน</p>';
+  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด <i class="ic" data-ic="mic"></i> เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ <i class="ic" data-ic="pen"></i> เพื่อเขียน</p>';
   dictWritePanel.hidden = true;
   // show mic button if speech recognition is available
   const SR = window.CR_OFFLINE_APP ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -68,7 +68,7 @@ function startDict() {
 function dictSearch(query) {
   const q = (query || dictInput.value).trim();
   if (!q) {
-    dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด 🎤 เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ ✍️ เพื่อเขียน</p>';
+    dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด <i class="ic" data-ic="mic"></i> เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ <i class="ic" data-ic="pen"></i> เพื่อเขียน</p>';
     return;
   }
   const isChinese = /[\u4e00-\u9fff]/.test(q);
@@ -651,7 +651,7 @@ function dictStartMic() {
   rec.onend = () => {
     stopUi();
     if (!dictInput.value.trim()) {
-      dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด 🎤 แล้วพูด${dictLangName()}อีกครั้ง</p>`;
+      dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด <i class="ic" data-ic="mic"></i> แล้วพูด${dictLangName()}อีกครั้ง</p>`;
     }
   };
   rec.onerror = (e) => {
@@ -675,7 +675,7 @@ function dictStartMic() {
   };
 
   micBtn.classList.add("listening");
-  dictResults.innerHTML = `<p class="dict-placeholder">🎤 กำลังฟัง… พูด${dictLangName()}ได้เลย ข้อความจะขึ้นในช่องค้นหา</p>`;
+  dictResults.innerHTML = `<p class="dict-placeholder"><i class="ic" data-ic="mic"></i> กำลังฟัง… พูด${dictLangName()}ได้เลย ข้อความจะขึ้นในช่องค้นหา</p>`;
   try { rec.start(); } catch (err) { stopUi(); }
 }
 
@@ -733,7 +733,7 @@ function dictEnsureNativeListeners() {
           dictUpdateClearBtn();
           dictSearch(heard);
         } else {
-          dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด 🎤 แล้วพูด${dictLangName()}อีกครั้ง</p>`;
+          dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด <i class="ic" data-ic="mic"></i> แล้วพูด${dictLangName()}อีกครั้ง</p>`;
         }
       }),
       native.addListener("error", ({ requestId, code }) => {
@@ -742,7 +742,7 @@ function dictEnsureNativeListeners() {
         dictNativeRequestId = null;
         $("dictMicBtn").classList.remove("listening");
         if (code === "NO_MATCH" || code === "NO_SPEECH") {
-          dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด 🎤 แล้วพูด${dictLangName()}อีกครั้ง</p>`;
+          dictResults.innerHTML = `<p class="dict-placeholder">🤔 ไม่ได้ยินเสียงพูด ลองกด <i class="ic" data-ic="mic"></i> แล้วพูด${dictLangName()}อีกครั้ง</p>`;
         } else if (code === "CANCELLED") {
           // ถูกยกเลิก (เช่นออกจากโหมด) — ไม่ต้องแจ้ง
         } else if (code === "PERMISSION_DENIED") {
@@ -765,7 +765,7 @@ async function dictStartMicNative() {
   dictNativeRequestId = requestId;
   dictNativeActive = true;
   micBtn.classList.add("listening");
-  dictResults.innerHTML = `<p class="dict-placeholder">🎤 กำลังฟังด้วยระบบเสียงของ Android… พูด${dictLangName()}ได้เลย ข้อความจะขึ้นในช่องค้นหา</p>`;
+  dictResults.innerHTML = `<p class="dict-placeholder"><i class="ic" data-ic="mic"></i> กำลังฟังด้วยระบบเสียงของ Android… พูด${dictLangName()}ได้เลย ข้อความจะขึ้นในช่องค้นหา</p>`;
   try {
     if (!await dictEnsureNativeListeners()) throw new Error("native speech listener unavailable");
     if (dictNativeRequestId !== requestId) return;
@@ -877,7 +877,7 @@ async function dictStartMicWhisper() {
   src.connect(proc); proc.connect(gain); gain.connect(ac.destination);
   dictWRecord = { stream, src, proc, gain, chunks, asr, rate: ac.sampleRate,
     timer: setTimeout(() => dictStopMicWhisper(), 12000) };
-  dictResults.innerHTML = `<p class="dict-placeholder">🎤 กำลังฟัง… พูด${dictLangName()}แล้วกด 🎤 อีกครั้งเพื่อถอดเสียง (หยุดเองใน 12 วิ)</p>`;
+  dictResults.innerHTML = `<p class="dict-placeholder"><i class="ic" data-ic="mic"></i> กำลังฟัง… พูด${dictLangName()}แล้วกด <i class="ic" data-ic="mic"></i> อีกครั้งเพื่อถอดเสียง (หยุดเองใน 12 วิ)</p>`;
 }
 
 // linear resample Float32 -> 16 kHz for whisper
@@ -904,7 +904,7 @@ async function dictStopMicWhisper(cancel) {
   if (cancel) return;
   const total = r.chunks.reduce((n, c) => n + c.length, 0);
   if (total < r.rate * 0.3) {
-    dictResults.innerHTML = `<p class="dict-placeholder">🤔 เสียงสั้นเกินไป กด 🎤 แล้วพูด${dictLangName()}อีกครั้ง</p>`;
+    dictResults.innerHTML = `<p class="dict-placeholder">🤔 เสียงสั้นเกินไป กด <i class="ic" data-ic="mic"></i> แล้วพูด${dictLangName()}อีกครั้ง</p>`;
     return;
   }
   const audio = new Float32Array(total);
@@ -919,7 +919,7 @@ async function dictStopMicWhisper(cancel) {
       dictUpdateClearBtn();
       dictSearch(text);
     } else {
-      dictResults.innerHTML = '<p class="dict-placeholder">🤔 ไม่ได้ยินชัด กด 🎤 แล้วพูดอีกครั้ง</p>';
+      dictResults.innerHTML = '<p class="dict-placeholder">🤔 ไม่ได้ยินชัด กด <i class="ic" data-ic="mic"></i> แล้วพูดอีกครั้ง</p>';
     }
   } catch (e) {
     dictResults.innerHTML = '<p class="dict-placeholder">ถอดเสียงไม่สำเร็จ ลองใหม่อีกครั้ง</p>';
@@ -1220,7 +1220,7 @@ $("dictClearBtn").addEventListener("click", () => {
   dictInput.value = "";
   dictUpdateClearBtn();
   dictInput.focus();
-  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด 🎤 เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ ✍️ เพื่อเขียน</p>';
+  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด <i class="ic" data-ic="mic"></i> เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ <i class="ic" data-ic="pen"></i> เพื่อเขียน</p>';
 });
 $("dictMicBtn").addEventListener("click", () => { sfx.click(); dictStartMic(); });
 $("dictMicLangBtn").addEventListener("click", () => {
@@ -1251,6 +1251,6 @@ $("dictWriteClearTextBtn").addEventListener("click", () => {
   dictInput.value = "";
   dictUpdateClearBtn();
   // ไม่ focus ช่องค้นหา — กันคีย์บอร์ดมือถือเด้งมาบังแผงเขียน
-  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด 🎤 เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ ✍️ เพื่อเขียน</p>';
+  dictResults.innerHTML = '<p class="dict-placeholder">พิมพ์พินอิน ตัวจีน หรือภาษาไทยเพื่อค้นหา — กด <i class="ic" data-ic="mic"></i> เพื่อพูด (เลือกภาษาได้ที่ปุ่มข้างๆ) หรือ <i class="ic" data-ic="pen"></i> เพื่อเขียน</p>';
 });
 

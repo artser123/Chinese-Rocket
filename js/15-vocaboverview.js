@@ -184,12 +184,7 @@ function initVocabOverview() {
   });
 }
 
-function voSyncMuteBtn() {
-  const muteBtn = $("voMuteBtn");
-  if (!muteBtn) return;
-  const isMute = typeof muted !== "undefined" && Boolean(muted);
-  muteBtn.textContent = isMute ? "🔇" : "🔊";
-}
+function voSyncMuteBtn() { crSyncMuteIcons(); }
 
 function voPopulateCategorySelect() {
   const select = $("voCategorySelect");
@@ -1063,14 +1058,14 @@ function voSyncPlayButtons() {
   const allBtn = $("voPlayAllBtn");
   if (allBtn) {
     const on = voPlayAllActive && voPlayMode === "order";
-    allBtn.textContent = on ? "⏹ หยุดเล่นเสียง" : "▶ เล่นเสียงวน";
+    crIconText(allBtn, on ? "⏹ หยุดเล่นเสียง" : "▶ เล่นเสียงวน");
     allBtn.classList.toggle("playing", on);
     allBtn.setAttribute("aria-pressed", String(on));
   }
   const rndBtn = $("voPlayRandomBtn");
   if (rndBtn) {
     const on = voPlayAllActive && voPlayMode === "shuffle";
-    rndBtn.textContent = on ? "⏹ หยุดสุ่ม" : "🔀 เล่นเสียงสุ่มคำ";
+    crIconText(rndBtn, on ? "⏹ หยุดสุ่ม" : "🔀 เล่นเสียงสุ่มคำ");
     rndBtn.classList.toggle("playing", on);
     rndBtn.setAttribute("aria-pressed", String(on));
   }

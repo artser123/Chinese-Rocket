@@ -398,7 +398,7 @@ function podApplyAutoNextToggle() {
   if (button) {
     button.setAttribute("aria-pressed", String(mode !== "off"));
     button.dataset.mode = mode;
-    button.textContent = random ? "🔀" : "⏭";
+    crIconText(button, random ? "🔀" : "⏭");
     button.title = mode === "off"
       ? "เล่นตอนถัดไปอัตโนมัติ: ปิด — แตะเพื่อเล่นตามรายการ"
       : random
@@ -727,7 +727,7 @@ function podFinishThaiVoice(resumeAfter = true) {
   } else {
     podWantPlay = false;
     podSyncNativeBackgroundAudio();
-    $("podPlayBtn").textContent = "▶ เล่น";
+    crIconText($("podPlayBtn"), "▶ เล่น");
     podSetMediaState("paused");
   }
 }
@@ -750,7 +750,7 @@ function podStartThaiVoice(index) {
   voice.pause();
   voice.src = path;
   voice.load();
-  $("podPlayBtn").textContent = "⏸ พัก";
+  crIconText($("podPlayBtn"), "⏸ พัก");
   $("podStatus").textContent = `กำลังเล่นเสียงแปลไทย · ประโยค ${index + 1}/${ep.paras.length}`;
   podSetMediaState("playing");
   voice.play().catch(() => podFinishThaiVoice(true));
@@ -885,14 +885,14 @@ function podHandleEnded() {
     podWantPlay = true;
     podSyncNativeBackgroundAudio();
     podSetMediaState("playing");
-    $("podPlayBtn").textContent = podAutoNextMode === "random" ? "🔀 สุ่มตอนถัดไป" : "⏭ ตอนถัดไป";
+    crIconText($("podPlayBtn"), podAutoNextMode === "random" ? "🔀 สุ่มตอนถัดไป" : "⏭ ตอนถัดไป");
     podGoToNextEpisode(false);
     return;
   }
   podWantPlay = false;
   podSyncNativeBackgroundAudio();
   podSetMediaState("paused");
-  $("podPlayBtn").textContent = "▶ เล่นซ้ำ";
+  crIconText($("podPlayBtn"), "▶ เล่นซ้ำ");
 }
 
 // ระบบอาจหยุดคลิปเองตอนแอปอยู่เบื้องหลัง — สั่งเล่นต่อแบบซ้ำได้ไม่กี่ครั้ง
@@ -1085,7 +1085,7 @@ function podEpisodeList(query = "") {
     body.append(title, meta);
     const play = document.createElement("span");
     play.className = "pod-episode-play";
-    play.textContent = "▶";
+    crIconText(play, "▶");
     button.append(thumb, body, play);
     button.addEventListener("click", () => podSelectEpisode(ep));
     list.appendChild(button);
@@ -1189,7 +1189,7 @@ function podTranscript(ep) {
     const play = document.createElement("button");
     play.type = "button";
     play.className = "reader-replay";
-    play.textContent = "▶";
+    crIconText(play, "▶");
     play.title = "เล่นตั้งแต่ประโยคนี้";
     play.setAttribute("aria-label", "เล่นตั้งแต่ประโยคนี้");
     play.disabled = firstStart === null || !Number.isFinite(Number(firstStart));
@@ -1206,7 +1206,7 @@ function podTranscript(ep) {
     const pause = document.createElement("button");
     pause.type = "button";
     pause.className = "reader-replay pod-para-pause";
-    pause.textContent = "⏸";
+    crIconText(pause, "⏸");
     pause.title = "หยุดชั่วคราวเพื่ออ่านประโยคนี้";
     pause.setAttribute("aria-label", "หยุดเสียงชั่วคราวเพื่ออ่านประโยคนี้");
     pause.addEventListener("click", (event) => {
@@ -1254,7 +1254,7 @@ function podPlayIntroClip() {
   audio.pause();
   audio.src = path;
   audio.load();
-  $("podPlayBtn").textContent = "⏸ พัก";
+  crIconText($("podPlayBtn"), "⏸ พัก");
   $("podStatus").textContent = lang === "zh"
     ? "กำลังอ่านชื่อเรื่องภาษาจีน…"
     : "กำลังอ่านชื่อเรื่องภาษาไทย…";
@@ -1306,11 +1306,11 @@ function podResumeIntro() {
   podSyncNativeBackgroundAudio();
   if (state.phase === "clip") {
     $("podIntroAudio").play().catch(() => podAdvanceIntro());
-    $("podPlayBtn").textContent = "⏸ พัก";
+    crIconText($("podPlayBtn"), "⏸ พัก");
     podSetMediaState("playing");
   } else if (state.phase === "gap") {
     podScheduleIntroGap(state);
-    $("podPlayBtn").textContent = "⏸ พัก";
+    crIconText($("podPlayBtn"), "⏸ พัก");
     podSetMediaState("playing");
   }
   return true;
@@ -1377,7 +1377,7 @@ function podSelectEpisode(ep, options = {}) {
     // กู้คืนเฉพาะหน้าจอ (ยังไม่เล่นต่อ)
     podWantPlay = false;
     podSyncNativeBackgroundAudio();
-    $("podPlayBtn").textContent = "▶ เล่น";
+    crIconText($("podPlayBtn"), "▶ เล่น");
   } else if (!podStartIntro(ep)) {
     podPlay();
   }
@@ -1422,7 +1422,7 @@ function podPlayMainAudio(attempt = 0) {
   if (!audio.src) return;
   podSyncNativeBackgroundAudio();
   audio.play().then(() => {
-    $("podPlayBtn").textContent = "⏸ พัก";
+    crIconText($("podPlayBtn"), "⏸ พัก");
     podSetMediaState("playing");
     if (podStatusNote) {
       $("podStatus").textContent = podStatusNote;
@@ -1438,7 +1438,7 @@ function podPlayMainAudio(attempt = 0) {
     }
     podWantPlay = false;
     podSyncNativeBackgroundAudio();
-    $("podPlayBtn").textContent = "▶ เล่น";
+    crIconText($("podPlayBtn"), "▶ เล่น");
     $("podStatus").textContent = window.CR_OFFLINE_APP || POD_LOCAL_PREVIEW
       ? "เล่นไฟล์เสียงในเครื่องไม่ได้ — ลองปิดเปิดแอปอีกครั้ง"
       : "เล่นเสียงไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วแตะเล่นอีกครั้ง";
@@ -1462,7 +1462,7 @@ function podPause() {
   }
   const audio = $("podAudio");
   audio.pause();
-  $("podPlayBtn").textContent = "▶ เล่น";
+  crIconText($("podPlayBtn"), "▶ เล่น");
   if (podIntroPlayback) $("podStatus").textContent = "หยุดชั่วคราว · แตะเล่นเพื่ออ่านชื่อเรื่องต่อ";
   podSetMediaState("paused");
   podSyncNativeBackgroundAudio();
@@ -1597,7 +1597,7 @@ function quitPodcastGame() {
   podcastState = null;
   podActiveToken = null;
   podShowPlayerView(false);
-  $("podPlayBtn").textContent = "▶ เล่น";
+  crIconText($("podPlayBtn"), "▶ เล่น");
   podSetMediaState("none");
   podSyncMediaButtons();
   try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
@@ -1905,15 +1905,15 @@ $("podAudio").addEventListener("loadedmetadata", () => {
   podUpdateHighlight();
 });
 $("podAudio").addEventListener("play", () => {
-  $("podPlayBtn").textContent = "⏸ พัก";
+  crIconText($("podPlayBtn"), "⏸ พัก");
   podSetMediaState("playing");
 });
 $("podAudio").addEventListener("pause", () => {
   if (podThaiVoicePlayback) {
-    $("podPlayBtn").textContent = "⏸ พัก";
+    crIconText($("podPlayBtn"), "⏸ พัก");
     return;
   }
-  $("podPlayBtn").textContent = "▶ เล่น";
+  crIconText($("podPlayBtn"), "▶ เล่น");
   if (podcastState) podSetMediaState("paused");
   // Android อาจหยุดคลิปเองตอนปิดหน้าจอ/สลับแอป — สั่งเล่นต่อให้อัตโนมัติ
   // (ผู้ใช้ที่กดพักเองจะตั้ง podWantPlay = false ไว้แล้ว จึงไม่กระทบ)
