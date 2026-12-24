@@ -745,7 +745,7 @@ function updateCategoryDropdownUI() {
 // ระดับที่เลือกได้ในโหมดปัจจุบัน (ระดับ vocabOnly ซ่อนในโหมดประโยค)
 function levelValidList() {
   const cat = CATEGORIES[currentCategory] || CATEGORIES.hsk;
-  const usesVocab = ["meteor", "zombie", "vocab", "matching", "bomb", "trace"].includes(gameMode)
+  const usesVocab = ["meteor", "zombie", "race", "vocab", "matching", "bomb", "trace"].includes(gameMode)
     || (gameMode === "listen" && lisType === "word");
   return cat.levels.filter((l) => !l.vocabOnly || usesVocab);
 }
@@ -874,19 +874,19 @@ function crSyncMuteIcons() {
   });
 }
 // พลังชีวิต 3 ดวง (kind = "heart" | "bomb"); n = null คือไม่จำกัดชีวิต
-function crLives(el, n, kind = "heart") {
-  const key = n === null ? "inf" : `${kind}${Math.max(0, Math.min(3, n))}`;
+function crLives(el, n, kind = "heart", max = 3) {
+  const key = n === null ? "inf" : `${kind}${Math.max(0, Math.min(max, n))}/${max}`;
   const prev = el.dataset.lives;
   if (prev === key) return;
   el.dataset.lives = key;
   if (n === null) { crIconText(el, "♾ ไม่จำกัด"); return; }
-  const left = Math.max(0, Math.min(3, n));
+  const left = Math.max(0, Math.min(max, n));
   const text = document.createElement("span");
   text.className = "sr-only";
-  text.textContent = `ชีวิต ${left} จาก 3`;
-  el.replaceChildren(text, ...[0, 1, 2].map((i) => {
+  text.textContent = `ชีวิต ${left} จาก ${max}`;
+  el.replaceChildren(text, ...Array.from({ length: max }, (_, i) => {
     const d = document.createElement("i");
-    d.className = `life life-${kind}${i < left ? "" : " off"}${i === left && prev === kind + (left + 1) ? " lost" : ""}`;
+    d.className = `life life-${kind}${i < left ? "" : " off"}${i === left && prev === `${kind}${left + 1}/${max}` ? " lost" : ""}`;
     return d;
   }));
 }

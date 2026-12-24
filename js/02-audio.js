@@ -132,7 +132,138 @@ function finishFx(out, sr, drive, fade) {
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / peak * drive) / Math.tanh(drive) * Math.min(1, (n - i) / (sr * fade));
   return out;
 }
-const FX_LONG = { jet: makeJetSamples, boom: makeBoomSamples };   // ย่านต่ำล้วน → สร้างที่ 24 kHz พอ (เร็วขึ้นครึ่งหนึ่ง)
+/* ---- เสียงเกมแข่งรถ (สังเคราะห์เอง ไม่มีไฟล์) ----
+   เครื่องยนต์ = พัลส์ไอเสียทีละสูบ (แรงไม่เท่ากันทุกสูบ) → ก้องในท่อ + ลมปั่นป่วนตามจังหวะจุดระเบิด. ทำเป็นวง (loop) 2 รอบเครื่อง ต่ำ/สูง แล้วไล่ความเร็วเล่นตามรอบจริง
+   vol = ปรับให้ทุกคันดังเท่ากัน, cyl = จำนวนสูบ, lo/hi = รอบ/นาทีของวง, amp = แรงของแต่ละสูบ, off = สูบที่จุดเหลื่อม, pipe = ความยาวท่อ (วินาที), res = ย่านก้อง [Hz, ความคม, แรง], air = ลม */
+const ENGINE_SOUND = {
+  sedan: { vol: 1.0, cyl: 4, lo: 2800, hi: 6000, idle: 950, red: 7200, amp: [1, 0.86, 0.94, 0.8], off: [0, 0.03, 0, -0.03], pipe: 0.0052, fb: 0.52, res: [[240, 1.6, 0.8], [640, 1.6, 1.3], [1500, 1.4, 0.9]], air: 0.2, top: 2400, jit: 0.08, vary: 0.8, drive: 1.6 },
+  pickup: { vol: 1.0, cyl: 8, lo: 1700, hi: 3900, idle: 650, red: 5000, amp: [1, 0.55, 0.9, 0.7, 1.1, 0.5, 0.8, 0.95], off: [0, 0.10, -0.06, 0.08, 0, 0.10, -0.08, 0.04], pipe: 0.0078, fb: 0.6, res: [[180, 1.6, 1.0], [470, 1.6, 1.3], [1150, 1.3, 0.9]], air: 0.2, top: 2400, jit: 0.08, vary: 0.8, drive: 1.9 },
+  moto: { vol: 1.12, cyl: 4, lo: 4600, hi: 9400, idle: 1500, red: 11500, amp: [1, 0.9, 0.96, 0.84], off: [0, 0.02, 0, -0.02], pipe: 0.0034, fb: 0.5, res: [[380, 1.6, 0.8], [980, 1.6, 1.3], [2300, 1.4, 0.8]], air: 0.2, top: 2400, jit: 0.08, vary: 0.8, drive: 1.7 },
+};
+function fxBand(fc, q, sr) {   // ตัวกรอง band-pass
+  let a = 0, b = 0;
+  const g = 2 * Math.sin(Math.PI * Math.min(fc, sr / 6.5) / sr), d = 1 / q;
+  return (x) => { a += g * b; b += g * (x - a - d * b); return b * d; };
+}
+function makeEngineSamples(P, rpm, sr) {
+  const cyc = 120 / rpm, loops = Math.round(1.25 / cyc), n = Math.round(loops * cyc * sr), R = Math.random;
+  const src = new Float32Array(n), env = new Float32Array(n), tau = Math.min(0.0011, cyc / P.cyl * 0.16) * sr, slot = n / loops / P.cyl;
+  for (let c = 0; c < loops; c++) for (let k = 0; k < P.cyl; k++) {
+    const at = (c * P.cyl + k + P.off[k] + (R() - 0.5) * P.jit) * slot, a = P.amp[k] * (1 + (R() - 0.5) * P.vary);
+    for (let i = 0; i < tau * 14; i++) {
+      const u = i / tau, j = ((Math.round(at) + i) % n + n) % n;
+      src[j] += a * (u * Math.exp(1 - u) - 0.42 * Math.max(0, u - 2.2) * Math.exp(1 - (u - 2.2) / 1.9));      // อัดออก แล้วดูดกลับ
+      env[j] += a * Math.exp(-u / 4);
+    }
+  }
+  const noise = Float32Array.from({ length: n }, () => R() * 2 - 1), out = new Float32Array(n);
+  const res = P.res.map(([f, q, g]) => [fxBand(f, q, sr), g]), hiss = fxBand(Math.min(3200, P.res[2][0] * 1.7), 0.7, sr), pipe = new Float32Array(Math.round(P.pipe * sr)), hp = 1 - Math.exp(-2 * Math.PI * 95 / sr);
+  const kt = 1 - Math.exp(-2 * Math.PI * P.top / sr);
+  let lp = 0, low = 0, low2 = 0, t1 = 0, t2 = 0;
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) {       // รอบแรกอุ่นตัวกรอง รอบสองเก็บ → ต่อวงได้สนิท
+    const p = pipe[i % pipe.length];
+    lp += 0.45 * (p - lp);
+    const x = src[i] + noise[i] * env[i] * 0.16 - lp * P.fb;
+    pipe[i % pipe.length] = x;
+    let y = x * 0.35 + hiss(noise[i] * (0.12 + env[i])) * P.air;
+    for (const [f, g] of res) y += f(x) * g;
+    low += hp * (y - low); low2 += hp * (y - low - low2);
+    t1 += kt * (y - low - low2 - t1); t2 += kt * (t1 - t2);
+    if (pass) out[i] = t2;                                     // ตัดต่ำกว่า ~95 Hz: ลำโพงมือถือเล่นไม่ได้ มีแต่จะสั่นแตก
+  }
+  return fxLoopLevel(out, P.drive);
+}
+// ปรับความดังเฉลี่ยของเสียงวงให้เท่ากันทุกคัน + อิ่มเสียง
+function fxLoopLevel(out, drive) {
+  let s = 0;
+  for (const x of out) s += x * x;
+  const k = 0.32 * drive / Math.sqrt(s / out.length);
+  for (let i = 0; i < out.length; i++) out[i] = Math.tanh(out[i] * k) / drive;
+  return out;
+}
+// ไอพ่นเทอร์โบ (วง): ลมแรงดันสูงทุ้ม ๆ เล่นค้างไว้เท่าที่ไนโตรทำงาน
+function makeTurboLoop(sr) {
+  const n = Math.round(sr * 1.5), m = Math.round(sr * 0.25), raw = new Float32Array(n + m), R = Math.random, k = 1 - Math.exp(-2 * Math.PI * 1700 / sr);
+  const a = fxBand(330, 0.8, sr), b = fxBand(900, 0.8, sr);
+  let am = 1, amT = 1, next = 0, l1 = 0, l2 = 0;
+  for (let i = -4000; i < n + m; i++) {
+    const w = R() * 2 - 1;
+    if (--next <= 0) { next = sr * (0.006 + R() * 0.02); amT = 0.75 + R() * 0.5; }
+    am += (amT - am) * 0.01;
+    l1 += k * ((a(w) * 1.4 + b(w)) * am - l1); l2 += k * (l1 - l2);
+    if (i >= 0) raw[i] = l2;
+  }
+  const out = raw.slice(0, n);
+  for (let i = 0; i < m; i++) { const t = i / m; out[i] = raw[i] * Math.sqrt(t) + raw[n + i] * Math.sqrt(1 - t); }        // ไขว้หัวท้ายให้ต่อสนิท
+  return fxLoopLevel(out, 1);
+}
+// จังหวะเทอร์โบติด: "วู้ม" ลมพุ่งไล่ย่านขึ้น + ใบพัดหมุนเร็วขึ้นเป็นเสียงหวีด. หนักแค่ 0.35 วิแรก ที่เหลือเบาไว้ให้เสียงอ่านคำ
+const TURBO = { len: 1.3, kick: 0.1, whistle: 0.12, top: 4200, sweep: [300, 2400], rise: 0.21, on: 0.2, hold: 0.36, fall: 0.12, tail: 0.2, drive: 1.2 };
+function makeTurboSamples(sr) {
+  const o = TURBO;
+  const n = Math.ceil(sr * o.len), out = new Float32Array(n), R = Math.random, k = 1 - Math.exp(-2 * Math.PI * o.top / sr), kr = 1 - Math.exp(-2 * Math.PI * 240 / sr);
+  const f1 = 2900 * (0.92 + R() * 0.16);
+  let a1 = 0, b1 = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0, ph = 0, pw = 0, am = 1, amT = 1, next = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = R() * 2 - 1;
+    if (--next <= 0) { next = sr * (0.004 + R() * 0.012); amT = 0.7 + R() * 0.6; }
+    am += (amT - am) * 0.015;
+    const up = Math.pow(Math.min(1, t / (o.rise * 3)), 1.4), g = 2 * Math.sin(Math.PI * (o.sweep[0] + (o.sweep[1] - o.sweep[0]) * up * Math.exp(-Math.max(0, t - 0.4) / 1.2)) / sr);
+    a1 += g * b1; b1 += g * (w - a1 - 0.8 * b1);
+    r1 += kr * (w - r1); r2 += kr * (r1 - r2);
+    ph += 2 * Math.PI * (68 + 90 * Math.exp(-t / 0.06)) / sr;
+    pw += 2 * Math.PI * (600 + (f1 - 600) * (1 - Math.exp(-t / 0.3))) / sr;
+    const roar = Math.min(1, t / o.on) * (o.tail + (1 - o.tail) * Math.exp(-Math.max(0, t - o.hold) / o.fall));
+    const y = (b1 + r2 * 2.4) * am * roar + Math.sin(ph) * o.kick * Math.min(1, t / 0.01) * Math.exp(-t / 0.12)
+      + (Math.sin(pw) + 0.7 * w * Math.sin(pw)) * o.whistle * Math.min(1, t / 0.15) * Math.exp(-Math.max(0, t - 0.5) / 0.25);
+    l1 += k * (y - l1); l2 += k * (l1 - l2);
+    out[i] = l2;
+  }
+  return finishFx(out, sr, o.drive, 0.3);
+}
+// เทอร์โบคลาย: วาล์วระบายลม "ฟี้ว" ไล่ลง สั่นพลิ้วเล็กน้อย
+const BLOW = { len: 0.8, f: [3000, 1500], flut: 0.12, rate: 17, top: 5000, on: 0.09, hold: 0.24, tau: 0.16, drive: 1.1 };
+function makeBlowSamples(sr) {
+  const o = BLOW;
+  const n = Math.ceil(sr * o.len), out = new Float32Array(n), R = Math.random, k = 1 - Math.exp(-2 * Math.PI * o.top / sr);
+  let a1 = 0, b1 = 0, l1 = 0, ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, g = 2 * Math.sin(Math.PI * (o.f[1] + (o.f[0] - o.f[1]) * Math.exp(-t / 0.16)) / sr);
+    a1 += g * b1; b1 += g * ((R() * 2 - 1) - a1 - 0.7 * b1);
+    ph += 2 * Math.PI * o.rate * (1 - 0.4 * t / o.len) / sr;
+    l1 += k * (b1 * (1 - o.flut * Math.min(1, t / 0.08) * (0.5 + 0.5 * Math.cos(ph))) * Math.min(1, t / o.on) * Math.exp(-Math.max(0, t - o.hold) / o.tau) - l1);
+    out[i] = l1;
+  }
+  return finishFx(out, sr, o.drive, 0.2);
+}
+// ยางเสียดถนนตอนเปลี่ยนเลน "เอี๊ยด": ยางลื่น-จับสลับกันถี่ ๆ = เสียงแหลมที่สั่นหยาบ ลากแล้วตกลง (ล้อสองข้างเพี้ยนกันเล็กน้อย) + เสียงครูดของผิวถนน.
+// ค่าได้จากการไล่หาแบบที่เครื่องมือวัดเสียงฟังเป็น "รถดริฟต์" มากสุด: ใสหรือเรียบกว่านี้ = ลูกโป่งเสียดกัน
+const SKID = { len: 0.58, f0: 974, ratio: 1.065, bend: -0.2, rise: 0.12, wob: 0.055, wobT: 0.007, rough: 0.065, rate: 39, bright: 0.59, grit: 0.42, gritF: 1400, scrub: 0.75, noisy: 0.55, top: 3350, on: 0.03, hold: 0.28, fall: 0.08, drive: 1.9 };
+function makeSkidSamples(sr) {
+  const o = SKID, n = Math.ceil(sr * o.len), out = new Float32Array(n), R = Math.random, hi = fxBand(o.gritF, 1, sr), low = fxBand(480, 0.7, sr), kt = 1 - Math.exp(-2 * Math.PI * o.top / sr), k0 = o.f0 * (0.94 + R() * 0.12);
+  const tyres = [1, o.ratio * (0.985 + R() * 0.03)].map((r, i) => ({ r, v: i ? 0.65 : 1, ph: R() * 6, j: 0, to: 0, next: 0, late: i * 0.035, am: R() * 6 }));
+  let l1 = 0, l2 = 0, z = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, x = R() * 2 - 1, bend = 1 - o.rise * Math.exp(-t / 0.04) + o.bend * t / o.len;
+    z += 0.12 * (x - z);
+    let y = 0, e = 0;
+    for (const w of tyres) {
+      if (--w.next <= 0) { w.next = sr * o.wobT * (0.4 + R() * 1.4); w.to = (R() - 0.5) * 2 * o.wob; }
+      w.j += (w.to - w.j) * 0.03;
+      w.ph += 2 * Math.PI * k0 * w.r * bend * (1 + w.j + z * o.noisy * 0.25) / sr; w.am += 2 * Math.PI * o.rate * (1 + w.j * 6) / sr;
+      let s = 0, g = 1;
+      for (let h = 1; h <= 5; h++, g *= o.bright) s += Math.sin(w.ph * h + h) * g;
+      const env = Math.min(1, Math.max(0, t - w.late) / o.on) * Math.exp(-Math.max(0, t - o.hold - w.late) / o.fall) * (1 - o.rough * (0.5 + 0.5 * Math.sin(w.am)));
+      y += s * w.v * env; e += env * w.v;
+    }
+    l1 += kt * (y * 0.4 + (hi(x) * o.grit + low(x) * o.scrub) * e - l1); l2 += kt * (l1 - l2);
+    out[i] = l2;
+  }
+  return finishFx(out, sr, o.drive, 0.06);
+}
+const FX_LONG = { skid: makeSkidSamples, jet: makeJetSamples, boom: makeBoomSamples, turbo: makeTurboSamples, blow: makeBlowSamples, turboLoop: makeTurboLoop };   // ย่านต่ำล้วน → สร้างที่ 24 kHz พอ (เร็วขึ้นครึ่งหนึ่ง)
+const FX_LOOPS = { turboLoop: 1 };                                 // เสียงวง: แบบเดียวพอ
+for (const [car, P] of Object.entries(ENGINE_SOUND)) for (const k of ["lo", "hi"]) { FX_LONG[`${car}-${k}`] = (sr) => makeEngineSamples(P, P[k], sr); FX_LOOPS[`${car}-${k}`] = 1; }
 const FX_TAKES = 4;           // สุ่มไว้ชนิดละ 4 แบบ เล่นถี่ ๆ แล้วไม่ซ้ำจนฟังเป็นเครื่อง
 const fxTakes = {};           // ชนิด → [AudioBuffer]
 function fxTake(kind, i) {
@@ -145,22 +276,21 @@ function fxTake(kind, i) {
   }
   return list[i];
 }
-// สร้างเสียงไว้ก่อนตั้งแต่เริ่มเกม ทีละชิ้น จะได้ไม่กระตุกตอนยิงนัดแรก
-function warmFx(kinds) {
-  try {
-    AC = AC || newAudioCtx();
-    kinds.forEach((kind, a) => {
-      for (let i = 0; i < FX_TAKES; i++) setTimeout(() => { try { fxTake(kind, i); } catch (e) {} }, 300 + (a * FX_TAKES + i) * 60);
-    });
-  } catch (e) {}
+// สร้างเสียงไว้ก่อนในหน้าโหลด ทีละชิ้น จะได้ไม่กระตุกตอนยิงนัดแรก: fxLeft = เหลืออีกกี่ชิ้น, fxWarmStep = สร้างชิ้นถัดไป
+const fxCount = (kind) => FX_LOOPS[kind] || FX_TAKES;
+const fxLeft = (kinds) => kinds.reduce((n, k) => n + fxCount(k) - (fxTakes[k] || []).filter(Boolean).length, 0);
+function fxWarmStep(kinds) {
+  AC = AC || newAudioCtx();
+  const kind = kinds.find((k) => fxLeft([k]));
+  if (kind) for (let i = 0; i < fxCount(kind); i++) if (!(fxTakes[kind] || [])[i]) { fxTake(kind, i); return; }
 }
-function playFx(kind, vol) {
+function playFx(kind, vol, rate = 1) {
   try {
     AC = AC || newAudioCtx();
     if (AC.state === "suspended") AC.resume();
     const src = AC.createBufferSource(), g = AC.createGain();
     src.buffer = fxTake(kind, Math.floor(Math.random() * FX_TAKES));
-    src.playbackRate.value = 0.93 + Math.random() * 0.14;
+    src.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
     g.gain.value = vol;
     src.connect(g); g.connect(AC.destination);
     src.start();
@@ -188,8 +318,22 @@ const sfx = {
   sniper:  () => { noiseBurst(0.4, 0.7, 200, 4000); beep(90, 0.25, "triangle", 0.5, -60); beep(40, 0.4, "sine", 0.4, -20); },
   grenade: () => { beep(200, 0.1, "sine", 0.15, -100); setTimeout(() => { noiseBurst(0.5, 0.6, 100, 2000); beep(80, 0.4, "sawtooth", 0.3, -50); beep(40, 0.5, "triangle", 0.25, -20); }, 300); },
   bazooka: () => { beep(150, 0.15, "sawtooth", 0.2, -80); noiseBurst(0.3, 0.4, 200, 3000); setTimeout(() => { noiseBurst(0.6, 0.8, 80, 1500); beep(60, 0.5, "sawtooth", 0.4, -40); beep(30, 0.6, "triangle", 0.3, -15); }, 250); },
+  // ปืนชุดเพิ่ม ธ.ค. 2026 — ดังไล่ตามความแรง ไม่เกินปืนข้างเคียงในลำดับ
+  airgun:  () => { noiseBurst(0.06, 0.26, 700, 4200); beep(420, 0.08, "triangle", 0.16, -240); },
+  revolver: () => { noiseBurst(0.24, 0.42, 280, 4600); beep(150, 0.15, "triangle", 0.32, -100); beep(66, 0.24, "sine", 0.27, -36); },
+  tommy:   () => { for (let i = 0; i < 4; i++) setTimeout(() => { noiseBurst(0.11, 0.3, 380, 5200); beep(170, 0.08, "triangle", 0.24, -110); }, i * 58); },
+  shotgun: () => { noiseBurst(0.34, 0.55, 160, 3400); beep(100, 0.2, "triangle", 0.38, -62); beep(48, 0.3, "sine", 0.32, -18);
+                   setTimeout(() => noiseBurst(0.045, 0.13, 1500, 5200), 330); setTimeout(() => noiseBurst(0.05, 0.15, 1100, 4200), 420); },
+  rifle:   () => { for (let i = 0; i < 3; i++) setTimeout(() => { noiseBurst(0.15, 0.42, 340, 5600); beep(140, 0.1, "triangle", 0.32, -95); }, i * 70); },
+  flamer:  () => { playFx("jet", 0.3); noiseBurst(0.45, 0.14, 120, 900); },
+  laser:   () => { beep(1500, 0.2, "sawtooth", 0.09, -1250); beep(2300, 0.12, "sine", 0.1, -1500); beep(300, 0.22, "triangle", 0.16, -180); },
+  tesla:   () => { for (let i = 0; i < 6; i++) setTimeout(() => noiseBurst(0.03 + Math.random() * 0.04, 0.3, 1400, 7500), i * 42 + Math.random() * 22); beep(110, 0.34, "sawtooth", 0.13, 30); beep(55, 0.3, "square", 0.08); },
+  launcher: () => { noiseBurst(0.16, 0.42, 120, 1500); beep(190, 0.16, "sine", 0.34, -130); beep(80, 0.24, "triangle", 0.28, -40); },
+  cannon:  () => { noiseBurst(0.5, 0.5, 70, 1700); beep(78, 0.4, "triangle", 0.34, -44); beep(40, 0.5, "sine", 0.3, -14); },
+  sizzle:  () => { for (let i = 0; i < 4; i++) setTimeout(() => noiseBurst(0.05, 0.09, 2600, 7500), i * 45 + Math.random() * 25); },   // ไหม้/ไฟฟ้าช็อตตอนโดนตัว
   click1:  () => { noiseBurst(0.03, 0.25, 2500, 9000); setTimeout(() => noiseBurst(0.025, 0.18, 3000, 9000), 70); },
   click3:  () => { for (let i = 0; i < 3; i++) setTimeout(() => { noiseBurst(0.03, 0.25, 2500, 9000); }, i * 90); },
+  raceTurn: () => noiseBurst(0.13, 0.06, 900, 3600),      // เกมแข่งรถ: ล้อฟรีตอนออกตัว
   upgrade: () => { beep(523, 0.1, "square", 0.15); setTimeout(() => beep(659, 0.1, "square", 0.15), 100); setTimeout(() => beep(784, 0.15, "square", 0.15), 200); },
   // แฟนแฟร์ตอบถูก — ปุ่มปิดเสียงมีผลเฉพาะเพลงเบื้องหลัง เสียงเอฟเฟกต์ยังเล่นเสมอ
   correct: () => {
@@ -204,6 +348,74 @@ const sfx = {
       beep(1568, 0.34, "triangle", 0.09, 40, true);
       noiseBurst(0.3, 0.07, 5000, 14000, true);
     }, 280);
+  },
+};
+
+// เสียงเครื่องยนต์ (เกมแข่งรถ): วงรอบต่ำ + วงรอบสูงไขว้กันตามรอบเครื่อง, เข้าเกียร์ตามความเร็วจริง, ชั้นไอพ่นดังขึ้นตอนไนโตร.
+// เป็นเสียงเอฟเฟกต์ → ปุ่มปิดเพลงไม่ปิดเสียงนี้; ตอนอ่านคำจีน/ไทยเบาลงเอง (duck)
+const ENGINE_GEARS = [9, 17, 27, 40, 56, 76, 105];         // ความเร็วสุดของแต่ละเกียร์ (เมตร/วินาที)
+const raceEngine = {
+  n: null, at: 0, duckTo: 0, gear: 0, cut: 0, skidAt: 0,
+  start(car) {
+    if (this.n) return;
+    try {
+      AC = AC || newAudioCtx();
+      if (AC.state === "suspended") AC.resume();
+      const P = ENGINE_SOUND[car], f = AC.createBiquadFilter(), g = AC.createGain();
+      const loop = (kind, to) => {
+        const s = AC.createBufferSource(), v = AC.createGain();
+        s.buffer = fxTake(kind, 0); s.loop = true; v.gain.value = 0;
+        s.connect(v); v.connect(to); s.start();
+        return { r: s.playbackRate, v: v.gain, s };
+      };
+      f.type = "lowpass"; f.frequency.value = 1200; g.gain.value = 0;
+      const eq = AC.createBiquadFilter();                  // ดันย่านกลาง: ลำโพงมือถือเล่นต่ำกว่า ~400 Hz แทบไม่ออก เสียงรถจะหายไปใต้เพลง
+      eq.type = "peaking"; eq.frequency.value = 1000; eq.Q.value = 0.6; eq.gain.value = 5;
+      f.connect(eq); eq.connect(g); g.connect(AC.destination);
+      this.gear = 0;
+      this.n = { P, f, g, lo: loop(`${car}-lo`, f), hi: loop(`${car}-hi`, f), jet: loop("turboLoop", AC.destination) };
+    } catch (e) { this.n = null; }
+  },
+  // v = เมตร/วินาที, boost = ไนโตรทำงาน, load = เหยียบคันเร่งแค่ไหน (0–1), rev = เบิ้ลเครื่องตอนจอด (0–1)
+  set({ v = 0, boost = false, load = 0.4, rev = -1 }) {
+    const now = performance.now(), n = this.n;
+    if (!n || now - this.at < 40) return;
+    this.at = now;
+    const t = AC.currentTime, P = n.P, G = ENGINE_GEARS;
+    let x = rev;
+    if (rev < 0) {
+      if (v > G[this.gear] * 0.98 && this.gear < G.length - 1) { this.gear++; this.cut = now + 110; }                   // เข้าเกียร์: ถอนคันเร่งแวบหนึ่ง
+      else if (this.gear && v < G[this.gear - 1] * 0.84) this.gear--;
+      x = v / G[this.gear] * (boost ? 1 : 0.62 + 0.16 * load);
+      if (boost) load = 1;
+    } else load = Math.max(0.35, rev);
+    const cut = now < this.cut, quiet = now < this.duckTo ? 0.25 : 1;
+    const rpm = (P.idle + (P.red - P.idle) * Math.min(1, x)) * (1 + 0.007 * Math.sin(now / 590) + 0.005 * Math.sin(now / 243)) * (cut ? 0.9 : 1);
+    const w = Math.max(0, Math.min(1, (rpm - P.lo) / (P.hi - P.lo))) * Math.PI / 2, set = (p, val, tau) => p.setTargetAtTime(val, t, tau);
+    for (const [s, base, gain] of [[n.lo, P.lo, Math.cos(w)], [n.hi, P.hi, Math.sin(w)]]) { set(s.r, rpm / base, 0.07); set(s.v, gain, 0.05); }
+    set(n.f.frequency, 2000 + 3200 * load * load, 0.08);
+    set(n.g.gain, P.vol * (0.125 + 0.11 * load + (boost ? 0.055 : 0) + (rev > 0 ? 0.09 * rev : 0)) * (cut ? 0.35 : 1) * quiet, cut ? 0.02 : 0.09);
+    set(n.jet.v, boost ? 0.12 * (quiet < 1 ? 0.4 : 1) : 0, boost ? 0.12 : 0.16);
+    set(n.jet.r, 0.8 + Math.min(0.7, v / 130), 0.2);
+  },
+  // เสียงล้อเอี๊ยดตอนเปลี่ยนเลน: ข้าม 2 เลน = ดังและลากยาวกว่า, แตะรัว ๆ ไม่ซ้อนกันจนแสบหู, เบาลงตอนกำลังอ่านคำ
+  skid(car, lanes) {
+    const now = performance.now(), again = now - this.skidAt < 260;
+    this.skidAt = now;
+    playFx("skid", (lanes > 1 ? 0.19 : 0.145) * (again ? 0.5 : 1) * (now < this.duckTo ? 0.4 : 1), ({ pickup: 0.92, moto: 1.14 }[car] || 1) * (lanes > 1 ? 0.9 : 1));
+  },
+  duck(sec) { this.duckTo = Math.max(this.duckTo, performance.now() + sec * 1000); },
+  unduck() { this.duckTo = Math.min(this.duckTo, performance.now() + 200); },
+  stop(sec = 0.12) {                                      // sec ยาว = เครื่องดับ รอบตกลงเรื่อย ๆ
+    const n = this.n;
+    this.n = null;
+    if (!n) return;
+    try {
+      const t = AC.currentTime;
+      n.g.gain.setTargetAtTime(0, t, sec / 2.5); n.jet.v.setTargetAtTime(0, t, 0.05);
+      for (const s of [n.lo, n.hi]) { if (sec > 0.5) s.r.setTargetAtTime(0.18, t, sec / 2); s.s.stop(t + sec * 2); }
+      n.jet.s.stop(t + 0.4);
+    } catch (e) {}
   },
 };
 
@@ -671,7 +883,51 @@ const _SQUIZ = { wave: "sine", bassWave: "sine", melVol: 0.03, bassVol: 0.035, k
 // เกมเขียนเป็นประโยค: สงบแต่ไม่ง่วง — จังหวะกลาง 96–104 bpm, kick เบาๆ ทุกจังหวะ + hats บางๆ ให้มีชีพจร
 // ทำนองเดินเป็นขั้น (major pentatonic + #4 แบบ lydian ให้รู้สึกสว่าง) ไม่มี snare, arp เปิดเบาๆ ที่ base 0.34
 const _CPY = { wave: "triangle", bassWave: "sine", melVol: 0.042, bassVol: 0.06, kickVol: 0.08, mul: 1, kickEvery: 4, snare: false, hats: true, swing: 0.06, pad: 0.032, arp: 0.024, detune: 3, base: 0.34 };
+const _RAC = { wave: "sawtooth", bassWave: "square", melVol: 0.042, bassVol: 0.075, kickVol: 0.24, mul: 1, kickEvery: 2, snare: true, hats: true, swing: 0, pad: 0.034, arp: 0.036, detune: 9, base: 0.5 };
 const MUSIC_THEMES = {
+  // เกมแข่งรถ: ซินธ์เร็ว 138–160 bpm เบสเดินทุกจังหวะ (เข้มขึ้นตามคอมโบและไนโตร)
+  race: [
+    { ..._RAC, bpm: 146, 
+      melody: [0, 4, 7, 12, 11, 7, 4, 7, 9, 12, 16, 12, 9, 7, 4, 2,
+               0, 4, 7, 12, 14, 12, 11, 7, 9, 7, 5, 4, 2, 4, 5, 7],
+      roots: [0, 0, -3, -3, -7, -7, -5, -5] },
+    { ..._RAC, bpm: 152, wave: "square", 
+      melody: [0, null, 0, 7, null, 7, 10, 12, 10, null, 7, 5, 3, 5, 7, null,
+               0, null, 0, 7, null, 7, 12, 15, 14, 12, 10, 7, 10, 7, 5, 3],
+      roots: [0, 0, -4, -4, -2, -2, -5, -5] },
+    { ..._RAC, bpm: 140, 
+      melody: [12, null, 11, null, 7, null, 4, 7, 9, null, 7, null, 4, null, 2, 4,
+               5, null, 9, null, 12, null, 9, 5, 7, null, 11, null, 14, 12, 11, 7],
+      roots: [0, 0, -3, -3, -7, -7, -5, -5] },
+    { ..._RAC, bpm: 156, 
+      melody: [0, 3, 7, 3, 10, 7, 3, 7, 8, 3, 8, 12, 10, 8, 7, 3,
+               5, 8, 12, 8, 15, 12, 8, 5, 7, 10, 14, 10, 17, 14, 10, 7],
+      roots: [0, 0, -4, -4, -7, -7, -5, -5] },
+    { ..._RAC, bpm: 148, wave: "square", 
+      melody: [7, null, 7, 9, null, 12, null, 9, 7, null, 4, null, 7, 9, 7, 4,
+               5, null, 5, 9, null, 12, null, 14, 16, 14, 12, 9, 7, null, null, 7],
+      roots: [0, 0, -7, -7, -3, -3, -5, -5] },
+    { ..._RAC, bpm: 160, 
+      melody: [0, null, null, 2, 3, null, null, 5, 7, null, 5, null, 3, null, 2, null,
+               0, null, null, 2, 3, null, 5, 7, 10, null, 8, 7, 5, 3, 2, -2],
+      roots: [0, -2, -4, -5, 0, -2, -4, -5] },
+    { ..._RAC, bpm: 144, wave: "triangle", 
+      melody: [4, 7, 12, 16, 14, 12, 7, 12, 4, 7, 11, 14, 12, 11, 7, 4,
+               9, 12, 16, 19, 16, 14, 12, 9, 7, 11, 14, 17, 16, 14, 11, 7],
+      roots: [0, 0, -1, -1, -3, -3, -5, -5] },
+    { ..._RAC, bpm: 150, 
+      melody: [12, 10, 7, null, 12, 10, 7, null, 15, 14, 12, 10, 12, null, 7, null,
+               8, 7, 5, null, 8, 7, 5, null, 12, 10, 8, 7, 10, null, null, null],
+      roots: [0, 0, 0, -2, -4, -4, -2, -2] },
+    { ..._RAC, bpm: 138, wave: "square", 
+      melody: [0, 7, 4, 7, 12, 7, 4, 7, 2, 9, 5, 9, 14, 9, 5, 9,
+               4, 11, 7, 11, 16, 11, 7, 11, 5, 12, 9, 12, 17, 16, 14, 12],
+      roots: [0, 0, 2, 2, -8, -8, -7, -5] },
+    { ..._RAC, bpm: 154, 
+      melody: [7, null, 5, 3, null, 5, 7, null, 10, null, 7, 5, null, 7, 3, null,
+               0, 3, 5, 7, null, 10, 12, null, 15, 14, 12, 10, 7, 5, 3, 0],
+      roots: [0, 0, 3, 3, -2, -2, -4, -2] },
+  ],
   meteor: [
     { ..._MET, bpm: 122,
       melody: [0, 3, 7, 10, 12, 10, 7, 3, 7, 10, 12, 15, 12, 10, 7, 3,
@@ -1158,6 +1414,7 @@ const MUSIC_HP = 78;
 // วิ — เมื่อตัด rumble ออก เพลงจะดังขึ้น ~1.2 dB (limiter ทำงานน้อยลง) จึงชดเชยด้วย trim
 // เพื่อให้ระดับเสียง/พีคใกล้เคียงของเดิม (ไม่ให้ผู้เล่นรู้สึกว่าเพลงเปลี่ยนความดัง)
 const MUSIC_TRIM = 0.85;
+const MUSIC_LEVEL = { race: 0.6 };                        // โหมดที่เพลงต้องเบาลง (เกมแข่งรถ: เพลงเต็มกลบเสียงเครื่องยนต์มิด)
 // ตั้งเวลาโน้ตล่วงหน้ากี่วิ — มือถือเผื่อมากขึ้น เพราะ setInterval ของเธรดหลักสะดุดนานกว่าบนเครื่องช้า
 const MUSIC_AHEAD = AUDIO_LITE ? 0.4 : 0.2;
 const LAYER_FX = {
@@ -1496,6 +1753,7 @@ const music = {
     const ac = this.getAC();
     this.syncDelay(); // graph เพิ่งถูกสร้างใน getAC() — ตั้งดีเลย์ให้ตรงจังหวะเพลงแรกด้วย
     this.setIntensity(this.baseIntensity); // เริ่มที่ความเข้มข้นฐานของโหมด (adaptive จะขยับต่อตามเกม)
+    if (this.trim) this.trim.gain.value = MUSIC_TRIM * (MUSIC_LEVEL[this.themeName] || 1);
     this.run(ac);
   },
   run(ac) {

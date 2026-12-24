@@ -222,20 +222,201 @@ function softSprite(rgb, size) {
 /* ---- โหลดภาพสไปรต์ของเกม (อุกกาบาต/ซอมบี้) ----
    รูปหนึ่งใบ = {img, ok}; decode() ก่อนตั้ง ok กันกระตุกตอนวาดครั้งแรก. onOk เรียกครั้งเดียวเมื่อพร้อมใช้ */
 const crImgs = {};
+/* ไฟล์ใน crSheets (ชีตใหญ่ที่ผลัดกันใช้) เก็บเป็น ImageBitmap แทน Image เพื่อให้ crDrop() คืนแรมได้จริง และวาดครั้งแรกไม่ต้องรอคลายภาพ
+   วัดแล้ว (ธ.ค. 2026): Image ที่ทิ้งไปแล้ว Chrome ยังเก็บภาพที่คลายไว้ต่อ (~280 MB หลังสลับ 30 ชีต), ImageBitmap = 0
+   (ส่วนใน GPU Chrome คืนเองเมื่อไม่ได้วาด ~30 วินาที ทั้งสองแบบ) */
+const crSheets = new Set(), crBadBins = new Set();
 function crImg(src, onOk) {
   let s = crImgs[src];
-  if (s) return s;
-  s = crImgs[src] = { img: new Image(), ok: false };
+  if (s) { if (onOk && !s.ok) s.on.push(onOk); return s; }
+  s = crImgs[src] = { img: new Image(), ok: false, on: onOk ? [onOk] : [] };
+  const done = () => { if (s.ok) return; s.ok = true; s.on.forEach((f) => f()); };
+  if (src.endsWith(".bin")) {                       // โมเดล 3D (js/21-race3d.js): s.data = { meta, meshes }; ไฟล์เสีย → รอบหน้าขอใหม่ข้ามแคช
+    fetch(src, crBadBins.has(src) ? { cache: "reload" } : undefined).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => {
+      s.data = raceParse(b);
+      crBadBins.delete(src);
+      if (crImgs[src] === s) done();
+    }).catch(() => { crBadBins.add(src); if (crImgs[src] === s) delete crImgs[src]; });
+    return s;
+  }
+  if (crSheets.has(src) && window.createImageBitmap) {
+    fetch(src).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then((b) => createImageBitmap(b)).then((bm) => {
+      if (crImgs[src] !== s) { bm.close(); return; }                        // ถูกทิ้งไประหว่างโหลด
+      s.img = bm;
+      done();
+    }).catch(() => { if (crImgs[src] === s) delete crImgs[src]; });
+    return s;
+  }
   s.img.decoding = "async";
   s.img.onload = () => {
-    const done = () => { if (s.ok) return; s.ok = true; if (onOk) onOk(); };
     if (s.img.decode) s.img.decode().then(done, done); else done();
     setTimeout(done, 1500);                         // decode() ค้างได้ตอนจอถูกซ่อน
   };
-  s.img.onerror = () => { delete crImgs[src]; };    // เน็ตหลุด → เริ่มเกมรอบหน้าลองใหม่
+  s.img.onerror = () => { if (crImgs[src] === s) delete crImgs[src]; };    // เน็ตหลุด → หน้าโหลดลองใหม่
   s.img.src = src;
   return s;
 }
+const crImgSize = (im) => [im.naturalWidth || im.width, im.naturalHeight || im.height];   // Image หรือ ImageBitmap
+// เลิกใช้ภาพนี้ → คืนหน่วยความจำ. เรียก crImg ใหม่ได้เสมอ ไฟล์ยังอยู่ในแคชของเบราว์เซอร์/ในแอป
+function crDrop(src) {
+  const s = crImgs[src];
+  if (!s) return;
+  delete crImgs[src];
+  if (s.img.close) { s.img.close(); return; }
+  s.img.onload = s.img.onerror = null;
+  s.img.removeAttribute("src");
+}
+
+/* ================= หน้าโหลด (#gameLoad) ของเกมอุกกาบาต/ซอมบี้ =================
+   เกมเริ่มเมื่อ "ของทุกชิ้น" ผ่านการเช็กแล้วเท่านั้น. items = [{ name, srcs, draw } …]
+     srcs = [[ไฟล์, กว้าง, สูง] …]  ขนาดอย่างน้อยที่ภาพต้องมี = คลุมทุกเฟรมที่เกมจะตัดไปใช้
+     draw(c, n) = วาดของชิ้นนั้นลงช่องตัวอย่าง n × n (ผู้เล่นเห็นของขึ้นทีละชิ้น + เครื่องได้อัปโหลดภาพเข้า GPU ไว้ก่อน)
+     bins = ไฟล์โมเดล 3D ที่ชิ้นนี้ใช้ (แตกไฟล์ผ่าน = ใช้ได้)
+     fx = ชนิดเสียงที่ต้องสร้างไว้ก่อน (แทน srcs/draw) — เสียงพังไม่กันไม่ให้เล่น
+   เช็กแต่ละภาพ: โหลดเสร็จ → ขนาดคลุมทุกเฟรม → วาดแล้วมีพิกเซลขึ้นจริง; ไม่ผ่าน = ทิ้งแล้วโหลดใหม่เองสูงสุด LOAD_TRIES ครั้ง */
+const LOAD_TRIES = 3, LOAD_TICK = 35, LOAD_MIN_MS = 900, LOAD_SLOW_MS = 12000, LOAD_PX = 132;
+let crLoad = null;
+const crLoadFiles = (it) => (it.srcs || []).map((s) => s[0]).concat(it.bins || []);
+const crLoadHas = (it) => (it.fx ? !fxLeft(it.fx) : crLoadFiles(it).every((s) => crImgs[s] && crImgs[s].ok));
+// ขนาดชีตที่คลุมทุกเฟรม [x, y, w, h, …]
+const crSheetSize = (frames) => frames.reduce((m, f) => [Math.max(m[0], f[0] + f[2]), Math.max(m[1], f[1] + f[3])], [0, 0]);
+// วาดภาพ (หรือเฟรม f = [x, y, w, h]) ให้พอดีช่อง, cover = เต็มช่องแล้วตัดส่วนเกิน
+function crLoadPic(c, n, src, f, cover = false) {
+  const im = crImgs[src].img, [x, y, w, h] = f || [0, 0, ...crImgSize(im)];
+  const k = cover ? n / Math.min(w, h) : n * 0.9 / Math.max(w, h);
+  c.drawImage(im, x, y, w, h, (n - w * k) / 2, (n - h * k) / 2, w * k, h * k);
+}
+
+function crLoadGame(mode, items, start) {
+  crLoadStop();
+  // เล่นอีกครั้ง: ของทุกชิ้นยังอยู่ครบ → เข้าเกมเลย ไม่ต้องรอหน้าโหลดซ้ำ
+  if (overEl.classList.contains("active") && items.every(crLoadHas)) { start(); return; }
+  const card = document.querySelector(`.card[data-mode="${mode}"]`), el = $("gameLoad");
+  el.dataset.mode = mode;
+  el.style.setProperty("--mc", getComputedStyle(card).getPropertyValue("--c"));
+  $("loadTitle").textContent = card.querySelector(".card-title").textContent;
+  $("loadIcon").src = card.querySelector(".card-icon img").getAttribute("src");
+  $("loadTiles").replaceChildren(...items.map((it) => {
+    it.el = document.createElement("div");
+    it.el.className = "load-tile";
+    it.el.setAttribute("role", "img");
+    it.el.title = it.name;
+    if (it.fx) it.el.append(crIcon("sound"));
+    else {
+      it.cv = document.createElement("canvas");
+      it.cv.width = it.cv.height = LOAD_PX;
+      it.el.append(it.cv);
+    }
+    return it.el;
+  }));
+  crLoad = { mode, items, start, tries: {}, t0: performance.now(), timer: 0 };
+  switchScreen(el);
+  crLoadRetry();
+}
+function crLoadStop() {
+  if (crLoad) clearTimeout(crLoad.timer);
+  crLoad = null;
+}
+function crLoadCancel() {
+  if (!crLoad) return;
+  const { mode } = crLoad;
+  crLoadStop();
+  exitToSetup(mode);
+}
+// เริ่มเช็กของที่ยังไม่ผ่าน (ครั้งแรก / ปุ่มลองใหม่ / เน็ตกลับมา)
+function crLoadRetry() {
+  const L = crLoad;
+  clearTimeout(L.timer);
+  L.tries = {}; L.failed = false; L.lastOk = performance.now(); L.doneAt = 0;
+  for (const it of L.items) it.bad = false;
+  crLoadTick();
+}
+// ภาพของชิ้นนี้ใช้ได้จริงไหม — วาดทุกไฟล์เรียงกันในช่อง แล้วอ่านพิกเซลครั้งเดียว. คืนรายชื่อไฟล์ที่ไม่ผ่าน
+function crLoadCheck(it) {
+  const n = LOAD_PX, c = it.cv.getContext("2d"), step = Math.floor(n / it.srcs.length);
+  const bad = it.srcs.filter(([s, w, h]) => { const [iw, ih] = crImgSize(crImgs[s].img); return iw < w || ih < h; }).map((s) => s[0]);
+  if (bad.length) return bad;
+  c.clearRect(0, 0, n, n);
+  try {
+    // ตัดขอบออก 1 px: วาดแบบ "บางส่วนของภาพ" ทำให้ Chrome อัปโหลดภาพขนาดเต็มเข้า GPU ตั้งแต่ตอนนี้
+    it.srcs.forEach(([s], i) => { const im = crImgs[s].img, [w, h] = crImgSize(im); c.drawImage(im, 0, 0, w - 1, h - 1, i * step, 0, step, n); });
+  } catch (e) { return it.srcs.map((s) => s[0]); }
+  let px;
+  try { px = c.getImageData(0, 0, n, n).data; } catch (e) { px = null; }     // เปิดจาก file:// อ่านพิกเซลไม่ได้
+  c.clearRect(0, 0, n, n);
+  if (!px) return [];
+  return it.srcs.filter((s, i) => {
+    let seen = 0;
+    for (let y = 0; y < n; y += 2) for (let x = i * step; x < (i + 1) * step; x += 2) if (px[(y * n + x) * 4 + 3] > 40) seen++;
+    return seen < step * n / 4 * 0.02;                                       // แทบไม่มีอะไรขึ้นเลย = ภาพเสีย
+  }).map((s) => s[0]);
+}
+function crLoadTick() {
+  const L = crLoad, now = performance.now(), total = L.items.length;
+  // 1) ไฟล์ที่ยังไม่มี: ขอใหม่ (เว้นช่วงยาวขึ้นทุกครั้งที่พลาด)
+  let pending = 0;                                  // ไฟล์ที่กำลังโหลดหรือรอลองใหม่
+  for (const it of L.items) for (const src of crLoadFiles(it)) {
+    if (crImgs[src]) { if (!crImgs[src].ok) pending++; continue; }
+    const t = L.tries[src] || (L.tries[src] = { n: 0, at: 0 });
+    if (t.n >= LOAD_TRIES) continue;
+    pending++;
+    if (now >= t.at) { t.n++; t.at = now + 700 * t.n; crImg(src); }
+  }
+  // 2) เช็กรอบละ 1–2 ชิ้น ไม่ให้จอค้าง
+  let it = null;
+  for (let n = 0; n < 2 && performance.now() - now < 14; n++) {
+    const next = L.items.find((i) => !i.fx && !i.ok && crLoadHas(i));
+    if (!next) break;
+    it = next;
+    const bad = crLoadCheck(it);
+    if (!bad.length) { it.draw(it.cv.getContext("2d"), LOAD_PX); it.ok = true; }
+    for (const src of bad) {                        // ไฟล์เสีย/รุ่นเก่าค้างในแคช: ขอของใหม่ทับแคชก่อนลองอีกครั้ง
+      crDrop(src);
+      const t = L.tries[src] || (L.tries[src] = { n: 0 });
+      t.at = now + 700 * (t.n + 1);
+      if (t.n < LOAD_TRIES) { pending++; fetch(src, { cache: "reload" }).catch(() => {}); }
+    }
+  }
+  const snd = L.items.find((i) => i.fx && !i.ok && !i.bad);
+  if (snd) {
+    try { fxWarmStep(snd.fx); snd.ok = !fxLeft(snd.fx); } catch (e) { snd.bad = true; }
+  }
+  // 3) แสดงผล
+  let ok = 0;
+  for (const i of L.items) {
+    if (i.ok) { ok++; if (!i.el.classList.contains("ok")) L.lastOk = now; }
+    i.el.classList.toggle("ok", !!i.ok);
+    i.el.setAttribute("aria-label", `${i.name} ${i.ok ? "พร้อมแล้ว" : "ยังไม่พร้อม"}`);
+  }
+  const left = L.items.filter((i) => !i.ok && !i.bad);
+  L.failed = !it && !snd && !pending && left.length > 0;
+  for (const i of L.items) i.el.classList.toggle("bad", !!i.bad || (L.failed && !i.ok));
+  const slow = !L.failed && left.length > 0 && now - L.lastOk > LOAD_SLOW_MS;
+  const pct = Math.round(ok / total * 100);
+  $("loadBar").style.setProperty("--p", ok / total);
+  $("loadBar").setAttribute("aria-valuenow", pct);
+  $("loadStatus").textContent = !left.length ? "ครบแล้ว เริ่มเกม!" : `${L.failed ? "พร้อมแล้ว" : "กำลังเตรียมตัวละครและฉาก"} ${ok}/${total}`;
+  $("loadMsg").textContent = L.failed ? `โหลดไม่สำเร็จ ${left.length} ชิ้น เช็กเน็ตแล้วลองใหม่นะ`
+    : slow ? "อินเทอร์เน็ตช้า กำลังโหลดต่อให้…" : "";
+  $("loadFail").hidden = !L.failed && !slow;
+  $("loadRetryBtn").hidden = !L.failed;
+  if (L.failed) return;
+  // 4) ครบทุกชิ้น → เริ่มเกม (แอปถูกพับอยู่ = รอจนกลับมา ไม่ให้เกมกับเพลงเริ่มเองตอนไม่เห็นจอ)
+  if (!left.length) {
+    L.doneAt = L.doneAt || now;
+    if (now - L.t0 >= LOAD_MIN_MS && now - L.doneAt >= 300 && !document.hidden) { crLoadStop(); L.start(); return; }
+  }
+  L.timer = setTimeout(crLoadTick, LOAD_TICK);
+}
+$("loadBackBtn").addEventListener("click", () => { sfx.click(); crLoadCancel(); });
+$("loadRetryBtn").addEventListener("click", () => { sfx.click(); if (crLoad) crLoadRetry(); });
+$("loadAnywayBtn").addEventListener("click", () => {
+  sfx.click();
+  const L = crLoad;
+  crLoadStop();
+  if (L) L.start();
+});
+window.addEventListener("online", () => { if (crLoad && crLoad.failed) crLoadRetry(); });
 function seededRng(seed) {
   let s = seed >>> 0;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -312,10 +493,14 @@ const maxOnScreen = () => Math.min(3 + Math.floor(destroyed / 12), 6);
 
 /* ================= Game flow ================= */
 function startGame(level) {
+  currentLevel = level;                             // meteorLoadItems เลือกดาวตามระดับ
+  lastStarter = () => startGame(level);
+  crLoadGame("meteor", meteorLoadItems(), () => meteorBegin(level));
+}
+function meteorBegin(level) {
   currentLevel = level;
   pool = getVocabPool(level);
   if (!pool.length) pool = getVocabPool("1");
-  lastStarter = () => startGame(level);
   meteors = []; missiles = []; particles = []; rings = []; floaters = [];
   shakeT = 0;
   lives = 3; score = 0; destroyed = 0; combo = 0;
@@ -328,8 +513,6 @@ function startGame(level) {
   switchScreen(gameEl);
   // resize หลังจอแสดงแล้ว: groundY อ่าน offsetTop จริง และฉาก (สีตามระดับ HSK) ถูกอบใหม่
   resize();
-  meteorLoadArt();
-  warmFx(["jet", "boom"]);
   meteorResetFx();
   meteorRQ.reset();
   running = true; paused = false;
@@ -341,7 +524,7 @@ function startGame(level) {
 }
 
 function switchScreen(el) {
-  [menuEl, gameEl, overEl, $("quiz"), $("sentQuiz"), $("sent"), $("fill"), $("zombie"), $("matching"), $("bomb"), $("dict"), $("speak"), $("listen"), $("podcast"), $("reader"), $("copy"), $("trace"), $("vocaboverview"), $("flashcards"), $("flashview"), $("stats"), $("dialogue"), $("setup")].forEach((s) => s.classList.remove("active"));
+  [menuEl, gameEl, overEl, $("quiz"), $("sentQuiz"), $("sent"), $("fill"), $("zombie"), $("race"), $("matching"), $("bomb"), $("dict"), $("speak"), $("listen"), $("podcast"), $("reader"), $("copy"), $("trace"), $("vocaboverview"), $("flashcards"), $("flashview"), $("stats"), $("dialogue"), $("setup"), $("gameLoad")].forEach((s) => s.classList.remove("active"));
   el.classList.add("active");
   // ตัวเก็บสถิติการเล่น (js/19-stats.js โหลดทีหลัง — เช็กก่อนเรียก): จับเวลา/นับครั้งตามหน้าจอที่เปิด
   if (typeof statsOnScreen === "function") statsOnScreen(el);
@@ -350,12 +533,18 @@ function switchScreen(el) {
   if (bombFxEl) bombFxEl.style.display = el === $("bomb") ? "" : "none";
 }
 
-// ปุ่ม ✖ มุมขวาบนของเกม: ย้อนกลับไปหน้าตั้งค่าของโหมดนั้นก่อน (ไม่ใช่หน้าหลัก)
+// ปุ่มออกของทุกเกม (✖, "กลับหน้าตั้งค่า" ตอนพักเกมและหน้าจบเกม): ย้อนกลับไปหน้าตั้งค่าของโหมดนั้นก่อน (ไม่ใช่หน้าหลัก)
 // ยกเว้นเกมที่ไม่ได้เข้าผ่านหน้าตั้งค่า — เกมภารกิจประจำวัน (msRun) หรือ gameMode เป็นโหมดอื่น — กลับหน้าหลักเหมือนเดิม
 function exitToSetup(mode) {
   const viaSetup = gameMode === mode && !(typeof msRun !== "undefined" && msRun);
   switchScreen(viaSetup ? $("setup") : menuEl);
-  if (viaSetup) updateStartBtn();
+  if (viaSetup) { updateStartBtn(); crSetupArt(mode); }
+}
+// เกมที่ภาพเยอะ: เริ่มโหลดภาพตั้งแต่เปิดหน้าตั้งค่า กดเริ่มแล้วเข้าเกมได้เร็ว
+function crSetupArt(mode) {
+  if (mode === "meteor") meteorLoadArt();
+  else if (mode === "race") raceLoadArt();
+  else if (mode === "zombie") zLoadArt();
 }
 
 function endGame() {
@@ -374,10 +563,13 @@ function saveBest(bestKeyStr, scoreVal) {
 
 // หน้าจบเกม: ภาพประกอบ + ดาว + คะแนนวิ่งขึ้น
 //   opts.mode  = data-mode ของการ์ดบนเมนู (ใช้ไอคอนและชื่อเกมจากการ์ดนั้น)
+//   opts.review = รายการคำที่ตอบผิด [[จีน, พินอิน, ไทย] …] ให้ทบทวนใต้คะแนน (แตะ 🔊 ฟังเสียง, แตะคำจีนเปิดฟองคำศัพท์)
 //   opts.clear = จบแบบผ่าน (ครบเวลา / ครบกอง) ไม่ใช่ชีวิตหมด, opts.perfect = เล่นครบทั้งกอง
 // ดาวเทียบกับสถิติของตัวเอง (ก่อนเกมนี้): 3 = ทำสถิติใหม่/เท่าเดิม/ครบทั้งกอง, 2 = ได้ครึ่งหนึ่งขึ้นไปหรือจบแบบผ่าน, 1 = มีคะแนน
 let overCountRaf = 0;
+let overMode = null;           // เกมที่เพิ่งจบ → ปุ่มออกของหน้าจบเกมกลับหน้าตั้งค่าของเกมนั้น
 function showGameOver(title, scoreVal, statsText, bestKeyStr, opts = {}) {
+  overMode = opts.mode;
   const best = +localStorage.getItem(bestKeyStr) || 0;
   const isBest = scoreVal > best;
   if (isBest) localStorage.setItem(bestKeyStr, scoreVal);
@@ -402,10 +594,30 @@ function showGameOver(title, scoreVal, statsText, bestKeyStr, opts = {}) {
     li.textContent = t;
     return li;
   }));
+  overReview(opts.review);
   switchScreen(overEl);
   overEl.querySelector(".over-body").scrollTop = 0;
   overCountUp(scoreVal);
   if (isBest) confettiScreen(overEl, 34);
+}
+
+function overReview(words) {
+  const box = $("overReview");
+  box.hidden = !words;
+  if (!words) return;
+  box.querySelector("h2").textContent = words.length ? `คำที่ตอบผิด ${words.length} คำ` : "ไม่มีคำที่ตอบผิดเลย เก่งมาก!";
+  box.querySelector("ul").replaceChildren(...words.map((w) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.className = "icon-btn"; b.append(crIcon("sound"));
+    b.setAttribute("aria-label", `ฟังเสียง ${zFirst(w[0])}`);
+    b.addEventListener("click", () => speakWordHit(w));
+    li.append(b, ...[["r-zh", zFirst(w[0]), "zh"], ["r-py", zFirst(w[1] || ""), "zh-Latn"], ["r-th", w[2] || "", "th"]].map(([cls, text, lang]) => {
+      const s = document.createElement("span");
+      s.className = cls; s.textContent = text; s.lang = lang;
+      return s;
+    }));
+    return li;
+  }));
 }
 
 // ตัวเลขคะแนนวิ่งจาก 0 (แอปถูกพับ/ลดการเคลื่อนไหว = แสดงค่าจริงทันที)

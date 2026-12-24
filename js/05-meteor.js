@@ -50,6 +50,36 @@ function meteorLoadWorld() {
   for (const s of [w.ground[0], w.planet[0]]) crImg(s, () => { meteorStaticsDirty = true; });
 }
 
+// ของที่หน้าโหลด (crLoadGame) ต้องเช็กให้ครบก่อนเริ่ม: อุกกาบาต 4 แบบ จรวด แพนด้า ยานที่ลอยผ่าน ดาวของระดับนี้ ระเบิด เสียง
+function meteorLoadItems() {
+  const items = [{ name: "เสียงจรวดและเสียงระเบิด", fx: ["jet", "boom"] }];
+  if (!MA) return items;
+  const kinds = Object.values(MA.kinds), kit = MA.kit, w = MA.worlds[meteorWorld()];
+  const rocks = [MA.meteors.src, ...crSheetSize(kinds.flatMap((k) => k.f))];
+  const flames = [MA.flames.src, ...crSheetSize(kinds.flatMap((k) => k.flame))];
+  const kitSrc = [kit.src, ...crSheetSize(Object.values(kit.items))];
+  const names = { rock: "อุกกาบาตหิน", ice: "อุกกาบาตน้ำแข็ง", magma: "อุกกาบาตลาวา", crystal: "อุกกาบาตคริสตัล" };
+  const put = (c, src, f, x, y, k) => c.drawImage(crImgs[src].img, f[0], f[1], f[2], f[3], x + f[4] * k, y + f[5] * k, f[2] * k, f[3] * k);
+  const [ground, planet] = [w.ground, w.planet];
+  return [
+    ...Object.entries(MA.kinds).map(([id, k]) => ({
+      name: names[id], srcs: [rocks, flames],
+      draw(c, n) {
+        const r = n * 0.25;
+        put(c, flames[0], k.flame[0], n / 2, n * 0.66, r * 1.04 / MA.flames.ppr);
+        put(c, rocks[0], k.f[0], n / 2, n * 0.68, r / MA.meteors.ppr);
+      },
+    })),
+    ...[["rocket", "จรวด"], ["ufo", "จานบิน"], ["satellite", "ดาวเทียม"]].map(([id, name]) =>
+      ({ name, srcs: [kitSrc], draw: (c, n) => crLoadPic(c, n, kit.src, kit.items[id]) })),
+    { name: "แพนด้านักบินอวกาศ", srcs: [[MA.panda.src, ...crSheetSize(MA.panda.f)]], draw: (c, n) => crLoadPic(c, n, MA.panda.src, MA.panda.f[0]) },
+    { name: "ดาวเคราะห์บนท้องฟ้า", srcs: [planet.slice(0, 3)], draw: (c, n) => crLoadPic(c, n, planet[0]) },
+    { name: "พื้นดาวและฐานยิง", srcs: [ground.slice(0, 3)], draw: (c, n) => crLoadPic(c, n, ground[0], [(ground[1] - ground[2]) / 2, 0, ground[2], ground[2]], true) },
+    { name: "ไฟและควันระเบิด", srcs: M_BOOM.map((s) => [s, 1, 1]), draw: (c, n) => { crLoadPic(c, n, M_BOOM[2]); crLoadPic(c, n, M_BOOM[0]); } },
+    ...items,
+  ];
+}
+
 // อุกกาบาตตกทีละก้อน: ก้อนใหม่เกิดได้เมื่อก้อนบนสุดตกลงมาไกลพอ (ไม่เกิดซ้อน/ติดกัน)
 const meteorGap = () => Math.max(150, groundY() * 0.3);
 function meteorSpawnClear() {
@@ -780,7 +810,7 @@ function drawParticles(dt) {
 /* ================= Loop ================= */
 function loop(t) {
   if (!running) return;
-  const dtMs = t - lastTime;
+  const dtMs = Math.max(0, t - lastTime);   // เฟรมแรกอาจมีเวลาก่อน performance.now() ตอนเริ่ม → ห้ามติดลบ
   const dt = Math.min(dtMs / 1000, 0.05);
   lastTime = t;
   meteorRQ.frame(dtMs, paused);           // อาจลดความละเอียด → resize() → อบภาพใหม่ด้านล่าง

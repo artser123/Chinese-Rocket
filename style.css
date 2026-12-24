@@ -274,7 +274,7 @@ html, body {
 .disabled-label { color: #666; }
 
 .level-select { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .fc-cat-btn, .fcd-btn, .fvo-btn {
+.level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .rq-btn, .fc-cat-btn, .fcd-btn, .fvo-btn {
   min-width: 72px;
   padding: 12px 14px;
   font-size: clamp(15px, 4vw, 18px);
@@ -288,15 +288,15 @@ html, body {
               border-color var(--dur-fast), background var(--dur-fast);
 }
 .level-btn:active, .diff-btn:active, .ans-btn:active, .sqd-btn:active, .sqp-btn:active, .life-btn:active, .next-btn:active, .time-btn:active,
-.lis-btn:active, .spd-btn:active, .cpw-btn:active, .cpo-btn:active, .tco-btn:active, .tcs-btn:active, .spks-btn:active, .bpen-btn:active, .sh30-btn:active, .fc-cat-btn:active, .fcd-btn:active, .fvo-btn:active { transform: translateY(1px) scale(.985); }
+.lis-btn:active, .spd-btn:active, .cpw-btn:active, .cpo-btn:active, .tco-btn:active, .tcs-btn:active, .spks-btn:active, .bpen-btn:active, .sh30-btn:active, .rq-btn:active, .fc-cat-btn:active, .fcd-btn:active, .fvo-btn:active { transform: translateY(1px) scale(.985); }
 .level-btn.selected, .fc-cat-btn.selected {
   background: linear-gradient(180deg, var(--accent-warm-1), var(--accent-warm-2));
   border-color: var(--accent-warm-3);
   color: #fff;
   box-shadow: var(--sh-glow-warm), var(--hi-top);
 }
-.diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .fcd-btn, .fvo-btn { min-width: 96px; }
-.diff-btn.selected, .ans-btn.selected, .sqd-btn.selected, .sqp-btn.selected, .life-btn.selected, .next-btn.selected, .time-btn.selected, .lis-btn.selected, .spd-btn.selected, .cpw-btn.selected, .cpo-btn.selected, .tco-btn.selected, .tcs-btn.selected, .spks-btn.selected, .bpen-btn.selected, .sh30-btn.selected, .fcd-btn.selected, .fvo-btn.selected {
+.diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .rq-btn, .fcd-btn, .fvo-btn { min-width: 96px; }
+.diff-btn.selected, .ans-btn.selected, .sqd-btn.selected, .sqp-btn.selected, .life-btn.selected, .next-btn.selected, .time-btn.selected, .lis-btn.selected, .spd-btn.selected, .cpw-btn.selected, .cpo-btn.selected, .tco-btn.selected, .tcs-btn.selected, .spks-btn.selected, .bpen-btn.selected, .sh30-btn.selected, .rq-btn.selected, .fcd-btn.selected, .fvo-btn.selected {
   background: linear-gradient(180deg, var(--accent-green-1), var(--accent-green-2));
   border-color: #8fffb0;
   color: #fff;
@@ -2606,7 +2606,7 @@ button.fill-blank {
   #menu::before, #menu::after, #setup::before, #setup::after { animation: none !important; }
   .card { animation: none !important; }
   .screen.active { animation: none !important; }
-  .card, .level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .tc-slot {
+  .card, .level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .rq-btn, .tc-slot {
     transition: none !important;
   }
 }
@@ -4256,6 +4256,7 @@ button.fill-blank {
 .card[data-mode="dict"]          { --c: 57, 230, 255; }
 .card[data-mode="meteor"]        { --c: 255, 122, 24; }
 .card[data-mode="zombie"]        { --c: 69, 255, 138; }
+.card[data-mode="race"]          { --c: 255, 74, 86; }
 .card[data-mode="vocab"]         { --c: 255, 201, 40; }
 .card[data-mode="vocaboverview"] { --c: 120, 160, 255; }
 .card[data-mode="sentence"]      { --c: 190, 110, 255; }
@@ -4445,7 +4446,7 @@ button.fill-blank {
 .setup-category-badge { border-radius: var(--r-cut-sm); background: rgba(10, 12, 30, .8); border-color: rgba(255, 201, 40, .35); }
 
 /* ---------- ปุ่มตัวเลือกในหน้าตั้งค่า ---------- */
-.level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .fc-cat-btn, .fcd-btn, .fvo-btn {
+.level-btn, .diff-btn, .ans-btn, .sqd-btn, .sqp-btn, .life-btn, .next-btn, .time-btn, .lis-btn, .spd-btn, .cpw-btn, .cpo-btn, .tco-btn, .tcs-btn, .spks-btn, .bpen-btn, .sh30-btn, .rq-btn, .fc-cat-btn, .fcd-btn, .fvo-btn {
   font-family: var(--font-display);
   font-weight: 700;
   border-radius: var(--r-cut-sm);
@@ -4461,7 +4462,7 @@ button.fill-blank {
   text-shadow: 0 1px 0 rgba(120, 30, 0, .7);
   box-shadow: 0 3px 0 #7a1e00, 0 0 18px rgba(255, 110, 20, .6), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
-.diff-btn.selected, .ans-btn.selected, .sqd-btn.selected, .sqp-btn.selected, .life-btn.selected, .next-btn.selected, .time-btn.selected, .lis-btn.selected, .spd-btn.selected, .cpw-btn.selected, .cpo-btn.selected, .tco-btn.selected, .tcs-btn.selected, .spks-btn.selected, .bpen-btn.selected, .sh30-btn.selected, .fcd-btn.selected, .fvo-btn.selected {
+.diff-btn.selected, .ans-btn.selected, .sqd-btn.selected, .sqp-btn.selected, .life-btn.selected, .next-btn.selected, .time-btn.selected, .lis-btn.selected, .spd-btn.selected, .cpw-btn.selected, .cpo-btn.selected, .tco-btn.selected, .tcs-btn.selected, .spks-btn.selected, .bpen-btn.selected, .sh30-btn.selected, .rq-btn.selected, .fcd-btn.selected, .fvo-btn.selected {
   background: linear-gradient(180deg, #2affc0, #10a86a);
   border-color: #b4ffe0;
   color: #04241a;
@@ -4878,7 +4879,7 @@ button.fill-blank {
 #stats         { --mc: 80, 170, 255; }
 #dialogue      { --mc: 90, 220, 170; }
 
-#quiz, #vocaboverview, #sent, #sentQuiz, #speak, #fill, #matching, #listen, #podcast, #reader, #copy, #trace, #dict, #flashcards, #flashview, #stats, #dialogue {
+#quiz, #vocaboverview, #sent, #sentQuiz, #speak, #fill, #matching, #listen, #podcast, #reader, #copy, #trace, #dict, #flashcards, #flashview, #stats, #dialogue, #gameLoad {
   background:
     radial-gradient(1.5px 1.5px at 24px 32px, rgba(255, 255, 255, .75), transparent) 0 0 / 220px 260px,
     radial-gradient(1.3px 1.3px at 132px 96px, rgba(207, 224, 255, .6), transparent) 0 0 / 220px 260px,
@@ -6530,6 +6531,16 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
 .pic-weapon[data-w="sniper"] { background-image: url(icons/ui/weapon-sniper.webp); width: 3.10em; }
 .pic-weapon[data-w="grenade"] { background-image: url(icons/ui/weapon-grenade.webp); width: 1.16em; }
 .pic-weapon[data-w="bazooka"] { background-image: url(icons/ui/weapon-bazooka.webp); width: 2.85em; }
+.pic-weapon[data-w="airgun"] { background-image: url(icons/ui/weapon-airgun.webp); width: 3.10em; height: 0.84em; }
+.pic-weapon[data-w="revolver"] { background-image: url(icons/ui/weapon-revolver.webp); width: 1.99em; height: 1.29em; }
+.pic-weapon[data-w="tommy"] { background-image: url(icons/ui/weapon-tommy.webp); width: 3.10em; height: 1.06em; }
+.pic-weapon[data-w="shotgun"] { background-image: url(icons/ui/weapon-shotgun.webp); width: 3.10em; height: 0.92em; }
+.pic-weapon[data-w="rifle"] { background-image: url(icons/ui/weapon-rifle.webp); width: 2.68em; height: 1.15em; }
+.pic-weapon[data-w="flamer"] { background-image: url(icons/ui/weapon-flamer.webp); width: 2.49em; height: 1.15em; }
+.pic-weapon[data-w="laser"] { background-image: url(icons/ui/weapon-laser.webp); width: 2.36em; height: 1.15em; }
+.pic-weapon[data-w="tesla"] { background-image: url(icons/ui/weapon-tesla.webp); width: 2.44em; height: 1.15em; }
+.pic-weapon[data-w="launcher"] { background-image: url(icons/ui/weapon-launcher.webp); width: 3.03em; height: 1.15em; }
+.pic-weapon[data-w="cannon"] { background-image: url(icons/ui/weapon-cannon.webp); width: 1.75em; height: 1.29em; }
 .pic-weapon[data-w="bow"] { height: 1.5em; }
 .pic-weapon[data-w="grenade"] { height: 1.38em; }
 #zTimer { display: flex; align-items: center; gap: 6px; }
@@ -6566,6 +6577,8 @@ rect.st-hm.today { stroke: var(--fire-2); stroke-width: 2; }
 }
 
 /* ระหว่างภารกิจ แถบ #missionHud ลอยกลางบน — เว้นที่ให้ ไม่งั้นทับปุ่มเสียง/พัก (ปุ่ม ✖ ของแถบซ้อนปุ่มเกม) */
+/* ปุ่มออกจากเกม: ปกติกลับหน้าตั้งค่าของเกมนั้น, ระหว่างภารกิจประจำวันกลับเมนู (ดู exitToSetup) */
+body:not(.ms-on) .to-menu, body.ms-on .to-setup { display: none; }
 body.ms-on :is(#quiz, #sentQuiz, #matching, #bomb) { padding-top: calc(46px + var(--safe-top)); }
 
 /* ---------- หน้าจบเกม ---------- */
@@ -6660,3 +6673,225 @@ body.ms-on :is(#quiz, #sentQuiz, #matching, #bomb) { padding-top: calc(46px + va
 @media (prefers-reduced-motion: reduce) {
   .life.lost, #gameover.active .over-stars i.on { animation: none; }
 }
+
+/* ================= หน้าโหลดของเกมอุกกาบาต/เกมซอมบี้ (#gameLoad) =================
+   ช่องตัวอย่าง 1 ช่อง = ของ 1 ชิ้นที่เช็กแล้วว่าขึ้นจริง (js/03-helpers.js crLoadGame), --p = ความคืบหน้า 0–1 */
+#gameLoad { gap: clamp(10px, 2.4vh, 20px); overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
+.load-head { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(560px, 100%); }
+.load-icon {
+  width: clamp(84px, 17vh, 132px); height: auto; aspect-ratio: 1; object-fit: cover;
+  border: 2px solid rgba(var(--mc), .85); border-radius: var(--r-cut);
+  box-shadow: 0 0 30px rgba(var(--mc), .4), 0 10px 22px rgba(0, 0, 0, .55);
+}
+.load-info { width: 100%; }
+.load-bar {
+  position: relative; height: 18px; margin: 20px 18px 0;
+  border: 1px solid rgba(var(--mc), .55); border-radius: 999px;
+  background: rgba(6, 8, 26, .8); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6);
+}
+.load-bar span {
+  position: absolute; inset: 2px auto 2px 2px; width: calc((100% - 4px) * var(--p, 0)); border-radius: 999px;
+  background: linear-gradient(90deg, rgba(var(--mc), .55), rgb(var(--mc))); box-shadow: 0 0 14px rgba(var(--mc), .55);
+  transition: width .18s linear;
+}
+.load-runner {
+  position: absolute; top: 50%; left: calc(100% * var(--p, 0)); width: 46px; height: 46px; margin: -27px 0 0 -23px;
+  background: url(icons/app-logo.webp) center / contain no-repeat; transform: rotate(45deg);
+  transition: left .18s linear; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6));
+}
+#gameLoad[data-mode="zombie"] .load-runner { background-image: url(icons/ui/zombie.webp); transform: none; }
+.load-status { margin-top: 14px; text-align: center; color: #dfe5ff; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.load-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(560px, 100%); }
+.load-tile {
+  position: relative; width: clamp(48px, 15vw, 66px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
+  border: 1px solid rgba(140, 150, 230, .28); border-radius: var(--r-cut-sm); background: rgba(10, 12, 32, .7);
+  color: #6f7bb5; font-size: 24px;
+}
+.load-tile canvas { width: 100%; height: 100%; opacity: 0; }
+.load-tile.ok { border-color: rgba(var(--mc), .75); background: radial-gradient(circle at 50% 40%, rgba(var(--mc), .26), rgba(10, 12, 32, .7) 75%); color: #fff; }
+.load-tile.ok canvas { opacity: 1; animation: loadPop .28s var(--ease-spring); }
+.load-tile.bad { border-color: #ff6b6b; background: rgba(90, 16, 24, .6); }
+.load-tile.bad::after { content: "✕"; position: absolute; color: #ffb3b3; font-size: 20px; font-weight: 700; }
+#gameLoad[data-mode="zombie"] .load-tiles { gap: 6px; }
+#gameLoad[data-mode="zombie"] .load-tile { width: clamp(38px, 11.4vw, 56px); }      /* 35 ชิ้น */
+@keyframes loadPop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+.load-msg { color: #ffd0a8; font-size: 15px; text-align: center; text-wrap: balance; }
+.load-msg:empty { display: none; }
+.load-actions { display: flex; gap: 10px; width: min(460px, 100%); }
+.load-actions[hidden] { display: none; }
+.load-actions .big-btn { flex: 1 1 0; min-width: 0; padding: 12px 8px; font-size: 17px; }
+/* จอเตี้ย (มือถือเครื่องเล็ก / มือถือแนวนอน): ไอคอนซ้าย แถบโหลดขวา */
+@media (max-height: 700px) {
+  .load-head { flex-direction: row; }
+  .load-icon { width: 64px; }
+  .load-info { flex: 1 1 0; }
+  .load-bar { margin-top: 10px; }
+  .load-status { margin-top: 12px; font-size: 15px; }
+}
+@media (max-height: 560px) {
+  #gameLoad { gap: 8px; }
+  .load-head { width: min(720px, 100%); }
+  .load-tiles { width: min(720px, 100%); gap: 6px; }
+  .load-tile { width: clamp(40px, 13vh, 48px); }
+  #gameLoad[data-mode="zombie"] .load-tiles { width: min(900px, 100%); }
+  #gameLoad[data-mode="zombie"] .load-tile { width: clamp(32px, 9.6vh, 44px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .load-tile.ok canvas { animation: none; }
+  .load-bar span, .load-runner { transition: none; }
+}
+
+/* ================= เกมแข่งรถ (#race) =================
+   ฉาก 3D อยู่ใน canvas ทั้งหมด ส่วนนี้คือป้ายโจทย์ ป้ายคำตอบ และปุ่มที่ลอยทับ — ห้ามใช้ backdrop-filter/filter (เบลอภาพ 3D ใหม่ทุกเฟรม)
+   ข้อความระหว่างเล่นทั้งหมดอยู่ใน #raceQ ใบเดียว (โจทย์/ผลคำตอบ/ผ่านด่าน สูงเท่ากัน) ใต้ป้ายนี้ต้องโล่งไว้ให้เห็นถนนกับประตู */
+#race { --mc: 255, 74, 86; --rw: clamp(32px, 9.6vw, 50px); --rp: clamp(16px, 4.6vw, 22px); padding: 0; overflow: hidden; background: #0a0d1a; touch-action: none; }
+#raceCanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#race .hud { pointer-events: none; z-index: 3; }
+#race .hud-top { gap: 3px; min-width: 108px; padding: 6px 14px 8px; }
+#race .hud-score { font-size: clamp(22px, 6.4vw, 32px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.race-lives { display: flex; gap: 3px; }
+.race-stage { display: flex; align-items: center; gap: 7px; font: 600 13px/1.2 var(--font-display); color: #dfe6ff; white-space: nowrap; }
+#raceSteps { flex: 1; min-width: 46px; height: 7px; border-radius: 9px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+#raceSteps::before { content: ""; display: block; height: 100%; width: calc(100% * var(--p, 0)); border-radius: 9px; background: linear-gradient(90deg, var(--fire-2), var(--fire-1)); transition: width .3s; }
+
+#racePanel {
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  top: calc(var(--safe-top) + clamp(92px, 24vw, 108px));
+  width: min(620px, calc(100% - 16px));
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  pointer-events: none;
+}
+#raceQ {
+  position: relative; box-sizing: border-box; min-width: min(300px, 76%); max-width: 100%; min-height: calc(36px + var(--rw) * 1.18 + var(--rp) * 1.3); padding: 4px 22px 9px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 2px solid rgba(255, 255, 255, .22); border-radius: var(--r-cut);
+  background: linear-gradient(180deg, rgba(24, 28, 66, .94), rgba(12, 14, 38, .94)); box-shadow: 0 6px 0 rgba(4, 5, 18, .55);
+  opacity: 0; transform: translateY(-14px) scale(.94); transition: opacity .16s, transform .22s var(--ease-spring);
+}
+#raceQ.on { opacity: 1; transform: none; }
+#raceQ[data-state="ok"] { border-color: #4be383; background: linear-gradient(180deg, rgba(14, 62, 44, .96), rgba(8, 32, 30, .96)); }
+#raceQ[data-state="bad"] { border-color: #ff7272; background: linear-gradient(180deg, rgba(80, 20, 38, .96), rgba(42, 10, 26, .96)); }
+#raceQ[data-state="stage"] { border-color: #ffd23a; }
+#raceAsk { color: #b9c4f2; font-size: 13px; line-height: 1.35; }
+#raceQ[data-state="ok"] #raceAsk { color: #8dffb0; font: 700 15px/1.2 var(--font-display); }
+#raceQ[data-state="bad"] #raceAsk { color: #ffb3b3; font: 700 15px/1.2 var(--font-display); }
+#raceQ[data-state="stage"] #raceAsk { color: #ffe9a8; font-weight: 600; }
+.race-word-row { display: flex; align-items: center; justify-content: center; max-width: 100%; }
+#raceWord { max-width: min(560px, 84vw); font-size: var(--rw); font-weight: 700; line-height: 1.18; color: #ffd76a; white-space: nowrap; }
+#raceWord:empty { display: none; }
+#raceQ[data-type="th"] #raceWord { font-size: clamp(24px, 7vw, 38px); color: #9dffb0; }
+#raceQ[data-type="py"] #raceWord { font-family: var(--font-pinyin); font-size: clamp(28px, 8.4vw, 44px); color: #8fd3ff; }
+#raceQ[data-state="stage"] #raceWord { font: italic 700 var(--rw)/1.18 var(--font-display); color: #ffd23a; }
+#raceSub { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .5em; max-width: min(560px, 84vw); font-size: var(--rp); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+#racePy { font-family: var(--font-pinyin); color: #8fd3ff; }
+#raceMean { color: #9dffb0; }
+#racePy:not(:empty) + #raceMean:not(:empty)::before { content: "= "; color: #fff; }
+#raceQ[data-state="stage"] #raceMean { color: #fff; }
+#raceSub :empty { display: none; }
+#raceHearBtn {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; margin: 5px 0 4px; padding: 10px 20px; cursor: pointer; touch-action: manipulation;
+  border: 2px solid rgba(143, 211, 255, .8); border-radius: 999px; background: #1c3f86; color: #fff; font-size: 18px; font-weight: 700;
+}
+#raceHearBtn[hidden] { display: none; }
+#raceDist { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+#raceQ:not([data-state="ask"]) #raceDist { visibility: hidden; }
+#raceDist::before { content: ""; display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: linear-gradient(90deg, #6bff9c, #ffd23a 60%, #ff5a4a); }
+
+/* ป้ายคำตอบ 3 เลน อยู่ล่างจอ (กดด้วยนิ้วโป้ง): หน้าตาและสีเดียวกับประตูในฉาก (--lane ตรงกับ RACE_LANES)
+   --signs = ความสูงแถวป้าย มาตรวัดความเร็ววางเหนือแถวนี้ */
+#race { --signs: clamp(80px, 13vh, 118px); }
+/* ขอบตัวหนังสือใช้ text-shadow: WebView เก่ากว่า Chrome 123 ไม่รู้จัก paint-order กับข้อความ HTML → -webkit-text-stroke ทับตัวหนังสือจนอ่านไม่ออก */
+#race { --race-line: 2.5px 0px 0 #100e30, -2.5px 0px 0 #100e30, 0px 2.5px 0 #100e30, 0px -2.5px 0 #100e30, 1.8px 1.8px 0 #100e30, -1.8px 1.8px 0 #100e30, 1.8px -1.8px 0 #100e30, -1.8px -1.8px 0 #100e30; }
+#raceSigns {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(var(--safe-bottom) + 12px); width: min(720px, calc(100% - 16px)); height: var(--signs);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  opacity: 0; transform: translate(-50%, 26px); transition: opacity .16s, transform .24s var(--ease-spring); pointer-events: none;
+}
+#raceSigns.on { opacity: 1; transform: translate(-50%, 0); }
+#raceSigns.on .rsign { pointer-events: auto; }
+.rsign {
+  --lane: 255, 84, 140; position: relative; box-sizing: border-box; height: 100%; padding: 4px 5px 20px; cursor: pointer; touch-action: manipulation;
+  display: grid; place-items: center; overflow: hidden;
+  border: 3px solid rgb(var(--lane)); border-radius: 12px; background: #fdfdff; color: #17204a; box-shadow: 0 4px 0 rgba(8, 10, 34, .5);
+  transition: transform .14s, box-shadow .14s;
+}
+.rsign:nth-child(2) { --lane: 255, 194, 41; }
+.rsign:nth-child(3) { --lane: 56, 173, 255; }
+.rsign span { font-weight: 700; line-height: 1.16; overflow-wrap: anywhere; text-align: center; max-width: 100%; }
+.rsign i { position: absolute; inset: auto 0 0; height: 18px; background: rgb(var(--lane)); }
+.rsign i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: 5px solid transparent; border-bottom: 8px solid #17204a; border-top: 0; transform: translate(-50%, -50%); }
+.rsign:nth-child(1) i::after { transform: translate(-50%, -50%) rotate(-90deg); }
+.rsign:nth-child(3) i::after { transform: translate(-50%, -50%) rotate(90deg); }
+.rsign.on { transform: translateY(-4px) scale(1.03); box-shadow: 0 0 0 3px #fff, 0 0 20px 4px rgba(var(--lane), .9); z-index: 1; }
+.rsign.ok { background: #38d66b; border-color: #c9ffd9; color: #05270f; }
+.rsign.bad { background: #ff5a5a; border-color: #ffd0d0; color: #2c0202; }
+.rsign.dim { opacity: .45; }
+
+#raceCount { position: absolute; z-index: 2; inset: 30% 0 auto; text-align: center; font: italic 700 clamp(96px, 34vw, 190px)/1 var(--font-display); color: #ffd23a; text-shadow: 6px 0px 0 #100e30, -6px 0px 0 #100e30, 0px 6px 0 #100e30, 0px -6px 0 #100e30, 4.3px 4.3px 0 #100e30, -4.3px 4.3px 0 #100e30, 4.3px -4.3px 0 #100e30, -4.3px -4.3px 0 #100e30; pointer-events: none; }
+#raceCount.pop { animation: raceCount .95s ease-out both; }
+@keyframes raceCount { 0% { opacity: 0; transform: scale(2.1); } 22% { opacity: 1; transform: scale(1); } 74% { opacity: 1; } 100% { opacity: 0; transform: scale(.75); } }
+#raceHint { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--safe-bottom) + var(--signs) + 24px); transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(12, 14, 38, .88); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; }
+#raceHint b { color: #ffd23a; font-size: 22px; line-height: 1; vertical-align: -1px; }
+#raceHint.on { opacity: 1; }
+#raceHint.on ~ .race-speed { opacity: 0; }
+
+.race-speed { position: absolute; z-index: 2; left: calc(var(--safe-left) + 14px); bottom: calc(var(--safe-bottom) + var(--signs) + 24px); display: flex; align-items: baseline; gap: 5px; color: #fff; pointer-events: none; text-shadow: 0 2px 0 rgba(10, 10, 34, .8), 0 0 8px rgba(10, 10, 34, .6); }
+.race-speed b { font: italic 700 clamp(38px, 11vw, 54px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.race-speed small { font-size: 13px; font-weight: 600; }
+#raceCombo { position: absolute; z-index: 2; left: calc(var(--safe-left) + 14px); bottom: calc(var(--safe-bottom) + var(--signs) + clamp(70px, 18vw, 86px)); font: italic 700 clamp(20px, 5.6vw, 28px)/1 var(--font-display); color: #ffd23a; text-shadow: var(--race-line); pointer-events: none; }
+#raceCombo.bump { animation: raceBump .32s var(--ease-spring); }
+@keyframes raceBump { 0% { transform: scale(1.7); } 100% { transform: none; } }
+/* แนวนอน/จอกว้าง: โจทย์อยู่กลางบน ป้ายคำตอบอยู่กลางล่าง มาตรวัดความเร็วอยู่มุมซ้ายล่าง */
+@media (min-aspect-ratio: 11/10) {
+  #race { --signs: clamp(66px, 13vh, 118px); }
+  #racePanel { top: calc(var(--safe-top) + 10px); width: min(660px, calc(100% - 330px)); gap: 6px; }
+  #raceSigns { width: min(720px, calc(100% - 300px - var(--safe-left) - var(--safe-right))); }
+  .race-speed { bottom: calc(var(--safe-bottom) + 14px); }
+  #raceCombo { bottom: calc(var(--safe-bottom) + 72px); }
+}
+@media (min-width: 760px) and (min-height: 700px) {
+  #raceQ { min-width: 360px; }
+}
+@media (max-height: 520px) {
+  #race { --rw: 30px; --rp: 18px; }
+  #raceQ { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 12px; min-height: 0; padding: 2px 16px 8px; }
+  #raceQ[data-state="ask"] #raceAsk { display: none; }
+  #raceWord, #raceQ[data-type] #raceWord { font-size: 30px; }
+  #raceHearBtn { margin: 2px 0; padding: 5px 16px; font-size: 16px; }
+  .rsign { padding: 2px 5px 15px; }
+  .rsign i { height: 13px; }
+  #race .hud-top { flex-direction: column; align-items: flex-start; gap: 2px; padding: 4px 12px 6px; }
+  .race-speed b { font-size: 38px; }
+  #raceCombo { bottom: calc(var(--safe-bottom) + 58px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #raceCombo.bump { animation: none; }
+}
+
+/* หน้าตั้งค่า: การ์ดเลือกรถ */
+.race-cars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 480px; }
+.rcar-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 4px 8px; cursor: pointer; touch-action: manipulation;
+  border: 2px solid rgba(140, 150, 230, .35); border-radius: var(--r-cut-sm); background: linear-gradient(180deg, #1b2150, #10132f); color: #dfe5ff; text-align: center;
+}
+.rcar-btn img { width: 100%; max-width: 128px; height: auto; aspect-ratio: 1; }
+.rcar-btn b { font: 700 16px/1.25 var(--font-display); }
+.rcar-btn small { font-size: 12px; line-height: 1.3; color: #b3bce6; text-wrap: balance; }
+.rcar-btn.selected { border-color: #ff5a62; background: linear-gradient(180deg, #5a1f3a, #2a1030); box-shadow: 0 0 0 1px #ff5a62, 0 0 16px rgba(255, 74, 86, .45); color: #fff; }
+.rcar-btn.selected small { color: #ffd0d4; }
+.rcar-btn:focus-visible { outline: 3px solid var(--fire-2); outline-offset: 2px; }
+
+/* หน้าจบเกม: คำที่ตอบผิดให้ทบทวน */
+.over-review { width: 100%; text-align: left; }
+.over-review[hidden] { display: none; }
+.over-review h2 { margin: 4px 0 6px; text-align: center; font: 700 16px/1.4 var(--font-display); color: #ffd0a8; }
+.over-review ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.over-review li { display: grid; grid-template-columns: 40px auto minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 5px 10px 5px 5px; border: 1px solid rgba(140, 150, 230, .3); border-radius: var(--r-cut-sm); background: rgba(8, 10, 28, .6); }
+.over-review .icon-btn { grid-row: 1 / 3; width: 40px; height: 40px; }
+.over-review .r-zh { font-size: 22px; font-weight: 700; line-height: 1.25; color: #ffd76a; cursor: pointer; }
+.over-review .r-py { font: 500 15px/1.3 var(--font-pinyin); color: #8fd3ff; }
+.over-review .r-th { grid-column: 2 / 4; font-size: 14px; line-height: 1.4; color: #cfe8d6; }
+#gameLoad[data-mode="race"] .load-runner { background-image: url(icons/race/sedan.webp); transform: none; }
+
+/* แสงพื้นหลัง (::before) กว้างกว่าจอ: ไม่ให้หน้าแรก/หน้าตั้งค่าเลื่อนซ้ายขวาได้ */
+#menu, #setup { overflow-x: hidden; }

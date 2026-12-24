@@ -384,7 +384,7 @@ $("matchQuitBtn").addEventListener("click", () => {
   const s = matching;
   saveBest(matchingBestKey(s.level, s.diff, s.mode, s.duration), s.score);
   stopMatchingGame();
-  switchScreen(menuEl);
+  exitToSetup("matching");
   updateBestLine();
 });
 $("matchMuteBtn").addEventListener("click", toggleMute);
@@ -1177,7 +1177,7 @@ function quitBombGame() {
   if (!bombGame) return;
   saveBest(bombBestKey(bombGame.level, bombGame.difficulty), bombGame.score);
   stopBombGame();
-  switchScreen(menuEl);
+  exitToSetup("bomb");
   updateBestLine();
 }
 
@@ -1223,6 +1223,7 @@ window.addEventListener("resize", bombFxResize);
 
 let selectedLevel = null;
 const MODE_TITLES = { meteor: "☄️ เกมยิงอุกกาบาต", vocab: "📖 เกมคำศัพท์", sentence: "🧩 เกมเรียงประโยค", sentencequiz: "💬 เกมทายประโยค", zombie: "🧟 เกมยิงซอมบี้", fillblank: "✏️ เกมเติมคำในประโยค" };
+MODE_TITLES.race = "🏎️ เกมแข่งรถ";
 MODE_TITLES.matching = "เกมแฟลชการ์ดจับคู่";
 MODE_TITLES.bomb = "เกมเขียนปลดระเบิด";
 MODE_TITLES.dict = "📚 พจนานุกรมจีน";
@@ -1239,6 +1240,8 @@ const bestKey = () => gameMode === "bomb"
   ? bombBestKey(selectedLevel, difficulty)
   : gameMode === "matching"
   ? matchingBestKey(selectedLevel, difficulty, quizMode, zDuration)
+  : gameMode === "race"
+  ? raceBestKey(selectedLevel)
   : gameMode === "flashcards"
   ? fcBestKey()
   : gameMode === "vocab"
@@ -1268,6 +1271,7 @@ const startLabel = () => {
   if (gameMode === "sentencequiz") return `💬 เริ่ม ${lvl} (${sentQuizDirection === "zh" ? "จีน → ไทย" : "ไทย → จีน"}, ${sentQuizShowPinyin ? "มีพินอิน" : "ไม่มีพินอิน"}, ${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "fillblank") return `🚀 เริ่ม ${lvl} (เกมเติมคำในประโยค, ${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "zombie") return `🔫 เริ่ม ${lvl} (${DIFF[difficulty].label}, ${zDurLabel()})`;
+  if (gameMode === "race") return `🏁 เริ่ม ${lvl} (${RACE_CARS[raceCar].name}, ${DIFF[difficulty].label}, ${RACE_Q[raceQType].name}, ${raceLives ? `${RACE_CARS[raceCar].hearts} ชีวิต` : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "speak") return `🎤 เริ่มฝึกพูด ${lvl} (${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "listen") return `🎧 เริ่มฝึกฟัง ${lvl} (${lisType === "sent" ? "ประโยค" : "คำศัพท์"}, ห่าง ${lisGap} วิ)`;
   if (gameMode === "copy") return `✍️ เริ่มฝึกเขียนประโยค ${lvl}`;

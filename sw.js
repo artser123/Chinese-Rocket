@@ -1,7 +1,7 @@
 /* Chinese Rocket service worker — PWA offline support
    Strategy: precache the app shell, stale-while-revalidate for everything
    else cacheable (audio clips, whisper model, CDN libs, fonts). */
-const CACHE = "cr-v190";
+const CACHE = "cr-v202";
 
 const CORE = [
   "./",
@@ -90,6 +90,16 @@ const CORE = [
   "./icons/ui/weapon-sniper.webp",
   "./icons/ui/weapon-grenade.webp",
   "./icons/ui/weapon-bazooka.webp",
+  "./icons/ui/weapon-airgun.webp",
+  "./icons/ui/weapon-revolver.webp",
+  "./icons/ui/weapon-tommy.webp",
+  "./icons/ui/weapon-shotgun.webp",
+  "./icons/ui/weapon-rifle.webp",
+  "./icons/ui/weapon-flamer.webp",
+  "./icons/ui/weapon-laser.webp",
+  "./icons/ui/weapon-tesla.webp",
+  "./icons/ui/weapon-launcher.webp",
+  "./icons/ui/weapon-cannon.webp",
   "./fonts/kanit-thai-700-normal.woff2",
   "./fonts/kanit-latin-700-normal.woff2",
   "./fonts/kanit-thai-800-italic.woff2",
@@ -134,6 +144,12 @@ const CORE = [
   "./js/18-flashview.js",
   "./js/19-stats.js",
   "./js/20-dialogue.js",
+  "./js/21-race3d.js",
+  "./js/22-race.js",
+  "./icons/modes/race.webp",
+  "./icons/race/sedan.webp",
+  "./icons/race/pickup.webp",
+  "./icons/race/moto.webp",
   "./data/dialogues.js",
   "./data/dlg_timing.js",
   "./icons/modes/dialogue.webp",

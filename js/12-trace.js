@@ -464,9 +464,8 @@ $("cards").addEventListener("click", (e) => {
     return;
   }
   const isMatching = gameMode === "matching";
-  const arcade = gameMode === "meteor" || gameMode === "zombie";
-  if (gameMode === "meteor") meteorLoadArt();
-  if (gameMode === "zombie") zLoadArt();          // โหลดภาพตั้งแต่หน้าตั้งค่า เริ่มเกมแล้วเห็นครบทันที
+  const arcade = ["meteor", "zombie", "race"].includes(gameMode);
+  crSetupArt(gameMode);
   $("setupTitle").textContent = MODE_TITLES[gameMode];
   $("diffRow").style.display = arcade || isMatching || gameMode === "bomb" ? "" : "none";
   $("timeRow").style.display = gameMode === "zombie" || isMatching ? "" : "none";
@@ -483,6 +482,7 @@ $("cards").addEventListener("click", (e) => {
   $("lisSpeedRow").style.display = gameMode === "listen" ? "" : "none";
   cpSyncSetupUI();
   tcSyncSetupUI();
+  raceSyncSetup();
   // เกมทาย/ดูแฟลชการ์ด: ซ่อนแถวเลือกระดับ HSK แล้วโชว์หมวดการ์ดแทน (ใช้การเลือกหมวดชุดเดียวกัน)
   const isFv = gameMode === "flashview";
   const isFc = gameMode === "flashcards" || isFv;
@@ -698,6 +698,7 @@ $("startBtn").addEventListener("click", () => {
   else if (gameMode === "sentencequiz") startSentenceQuiz(selectedLevel);
   else if (gameMode === "fillblank") startFillGame(selectedLevel);
   else if (gameMode === "zombie") startZombieGame(selectedLevel);
+  else if (gameMode === "race") startRaceGame(selectedLevel);
   else if (gameMode === "matching") startMatchingGame(selectedLevel);
   else if (gameMode === "bomb") startBombGame(selectedLevel);
   else if (gameMode === "speak") startSpeakGame(selectedLevel);
@@ -731,14 +732,14 @@ $("quitBtn").addEventListener("click", () => {
   music.stop();
   stopSpeech();
   $("pauseOverlay").classList.remove("show");
-  switchScreen(menuEl);
+  exitToSetup("meteor");
   updateBestLine();
 });
 
 $("muteBtn").addEventListener("click", toggleMute);
 
 $("againBtn").addEventListener("click", () => { sfx.click(); if (lastStarter) lastStarter(); });
-$("menuBtn").addEventListener("click", () => { sfx.click(); switchScreen(menuEl); updateBestLine(); });
+$("menuBtn").addEventListener("click", () => { sfx.click(); exitToSetup(overMode); updateBestLine(); });
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { pauseMatchingGame(); pauseBombGame(); cpHideWordPopup(); }
@@ -792,6 +793,10 @@ function backConfirmPause(id) {
     $("zPauseBtn").click();
     return () => { if (zb && zb.paused) $("zResumeBtn").click(); };
   }
+  if (id === "race" && race && !race.paused) {
+    racePause();
+    return () => { if (race && race.paused) $("raceResumeBtn").click(); };
+  }
   if (id === "bomb" && bombGame && !bombGame.paused) {
     pauseBombGame();
     return () => { if (bombGame && bombGame.paused) resumeBombGame(); };
@@ -831,7 +836,7 @@ function backConfirmPause(id) {
 // จอเกม → gameMode ของหน้าตั้งค่า: กด "ตกลง" แล้วกลับไปหน้าตั้งค่าของเกมนั้น (ไม่ใช่หน้าหลัก)
 const BACK_SETUP_MODE = {
   game: "meteor", quiz: "vocab", sentQuiz: "sentencequiz", sent: "sentence", fill: "fillblank",
-  zombie: "zombie", matching: "matching", bomb: "bomb", speak: "speak", listen: "listen",
+  zombie: "zombie", race: "race", matching: "matching", bomb: "bomb", speak: "speak", listen: "listen",
   copy: "copy", trace: "trace", flashcards: "flashcards", flashview: "flashview",
 };
 
@@ -893,6 +898,11 @@ window.__handleAndroidBack = function () {
   const active = document.querySelector(".screen.active");
   if (!active || active === menuEl) return false;
 
+  // หน้าโหลดของเกมอุกกาบาต/ซอมบี้: Back = ยกเลิก กลับหน้าตั้งค่า
+  if (active.id === "gameLoad") {
+    crLoadCancel();
+    return true;
+  }
   // ถามตอบบทสนทนา: Back = ปิดฟองคำ → บทสนทนา → รายการสถานการณ์ → รายการหมวด → หน้าแรก
   if (active.id === "dialogue") {
     dlgBack();
@@ -925,6 +935,7 @@ window.__handleAndroidBack = function () {
   const overlays = [
     ["pauseOverlay", "resumeBtn"],
     ["zPauseOverlay", "zResumeBtn"],
+    ["racePauseOverlay", "raceResumeBtn"],
     ["bombPauseOverlay", "bombResumeBtn"],
     ["matchPauseOverlay", "matchResumeBtn"],
   ];
@@ -982,6 +993,7 @@ window.__handleAndroidBack = function () {
     sent: "sentQuitBtn",
     fill: "fillQuitBtn",
     zombie: "zQuitBtn",
+    race: "raceQuitBtn",
     matching: "matchQuitBtn",
     bomb: "bombQuitBtn",
     dict: "dictQuitBtn",

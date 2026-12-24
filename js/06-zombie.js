@@ -10,21 +10,33 @@ const ZDIFF = {
   medium: { base: 25, ramp: 0.4,  cap: 112, spawn0: 2.9, spawnDecay: 0.04,  spawnMin: 1.3 },
   hard:   { base: 35, ramp: 0.75, cap: 160, spawn0: 2.4, spawnDecay: 0.055, spawnMin: 0.9 },
 };
-// weapon tiers — auto-upgrade based on kills
+// อาวุธ 17 ชนิด เรียงจากเบาสุด (ธนู) ไปแรงสุด (บาซูก้า) — ยิงครบทุก Z_WEAPON_KILLS ตัวได้กระบอกถัดไป
+// style = หน้าตากระสุน: arrow/tracer/pellets/flame/beam/bolt/lob/shell/ball/rocket, hit + vol = เสียงตอนโดนตัว, boom = ขนาดระเบิด (ไม่มี = ไม่ระเบิด)
+// push = ระยะที่ซอมบี้กระเด็นไปอีก (แรงขึ้นตามปืน), mz = แสงปากกระบอก [สีนอก, สีใน, ขนาด] (null = ไม่มี), smoke: false = ไม่มีควันปากกระบอก
+const Z_WEAPON_KILLS = 4;
+const Z_MZ = ["#ff9a2e", "#fff3b0", 0.8];
 const ZWEAPONS = [
-  { id: "bow",     name: "ธนู",            min: 0,  fire: () => sfx.bowShot(), miss: () => sfx.bowMiss(), burst: 1, bulletColor: "#d4a86a", bulletStyle: "arrow",  hit: "arrow", explosion: false, shake: 0.10, flash: 0.05 },
-  { id: "pistol",  name: "ปืนสั้น",         min: 11, fire: () => sfx.pistol(),  miss: () => sfx.click1(),  burst: 1, bulletColor: "#ffe66b", bulletStyle: "tracer", hit: "bullet", explosion: false, shake: 0.18, flash: 0.07 },
-  { id: "smg",     name: "ปืนกลมือ",       min: 21, fire: () => sfx.smg(),     miss: () => sfx.click3(),  burst: 3, bulletColor: "#ffd76a", bulletStyle: "tracer", hit: "bullet", explosion: false, shake: 0.22, flash: 0.06 },
-  { id: "hmg",     name: "ปืนกลหนัก",      min: 31, fire: () => sfx.hmg(),     miss: () => sfx.click3(),  burst: 3, bulletColor: "#ffaa3a", bulletStyle: "tracer", hit: "bullet", explosion: false, shake: 0.30, flash: 0.08 },
-  { id: "sniper",  name: "สไนเปอร์ไรเฟิล", min: 41, fire: () => sfx.sniper(),  miss: () => sfx.click1(),  burst: 1, bulletColor: "#ff6a3a", bulletStyle: "tracer", hit: "heavy", explosion: false, shake: 0.40, flash: 0.10 },
-  { id: "grenade", name: "ระเบิดมือ",      min: 51, fire: () => sfx.grenade(), miss: () => sfx.bowMiss(), burst: 1, bulletColor: "#3a3a3a", bulletStyle: "lob",    hit: "heavy", explosion: true,  shake: 0.45, flash: 0.12 },
-  { id: "bazooka", name: "บาซูก้า",        min: 61, fire: () => sfx.bazooka(), miss: () => sfx.click1(),  burst: 1, bulletColor: "#ff4a2a", bulletStyle: "rocket",  hit: "heavy", explosion: true,  shake: 0.55, flash: 0.15 },
+  { id: "bow",      name: "ธนู",             fire: () => sfx.bowShot(),  miss: () => sfx.bowMiss(), burst: 1, color: "#d4a86a", style: "arrow",   hit: "arrow",  vol: 0.55, push: 0,   shake: 0.10, flash: 0.05, mz: null, smoke: false },
+  { id: "airgun",   name: "ปืนอัดลม",        fire: () => sfx.airgun(),   miss: () => sfx.bowMiss(), burst: 1, color: "#e8b070", style: "tracer",  hit: "arrow",  vol: 0.5,  push: 4,   shake: 0.10, flash: 0.05, mz: null },
+  { id: "pistol",   name: "ปืนสั้น",          fire: () => sfx.pistol(),   miss: () => sfx.click1(),  burst: 1, color: "#ffe66b", style: "tracer",  hit: "bullet", vol: 0.55, push: 10,  shake: 0.18, flash: 0.07, mz: Z_MZ },
+  { id: "revolver", name: "ปืนลูกโม่",        fire: () => sfx.revolver(), miss: () => sfx.click1(),  burst: 1, color: "#ffe08a", style: "tracer",  hit: "bullet", vol: 0.6,  push: 18,  shake: 0.22, flash: 0.08, mz: ["#ff9a2e", "#fff3b0", 0.95] },
+  { id: "smg",      name: "ปืนกลมือ",        fire: () => sfx.smg(),      miss: () => sfx.click3(),  burst: 3, color: "#ffd76a", style: "tracer",  hit: "bullet", vol: 0.55, push: 22,  shake: 0.22, flash: 0.06, mz: Z_MZ },
+  { id: "tommy",    name: "ปืนกลทอมมี่",      fire: () => sfx.tommy(),    miss: () => sfx.click3(),  burst: 4, color: "#ffc85a", style: "tracer",  hit: "bullet", vol: 0.55, push: 28,  shake: 0.24, flash: 0.06, mz: ["#ff9a2e", "#fff3b0", 0.9] },
+  { id: "shotgun",  name: "ปืนลูกซอง",       fire: () => sfx.shotgun(),  miss: () => sfx.click1(),  burst: 1, color: "#ffb04a", style: "pellets", hit: "heavy",  vol: 0.6,  push: 44,  shake: 0.32, flash: 0.09, mz: ["#ff8a22", "#fff3b0", 1.15] },
+  { id: "rifle",    name: "ปืนไรเฟิลจู่โจม",   fire: () => sfx.rifle(),    miss: () => sfx.click3(),  burst: 3, color: "#ffd24a", style: "tracer",  hit: "bullet", vol: 0.6,  push: 40,  shake: 0.28, flash: 0.07, mz: ["#ff9a2e", "#fff3b0", 0.95] },
+  { id: "hmg",      name: "ปืนกลหนัก",       fire: () => sfx.hmg(),      miss: () => sfx.click3(),  burst: 3, color: "#ffaa3a", style: "tracer",  hit: "bullet", vol: 0.6,  push: 48,  shake: 0.30, flash: 0.08, mz: ["#ff9a2e", "#fff3b0", 1] },
+  { id: "sniper",   name: "สไนเปอร์ไรเฟิล",  fire: () => sfx.sniper(),   miss: () => sfx.click1(),  burst: 1, color: "#ff6a3a", style: "tracer",  hit: "heavy",  vol: 0.7,  push: 62,  shake: 0.36, flash: 0.10, mz: ["#ff9a2e", "#fff3b0", 1.05] },
+  { id: "flamer",   name: "ปืนพ่นไฟ",        fire: () => sfx.flamer(),   miss: () => sfx.click1(),  burst: 1, color: "#ff8a2a", style: "flame",   hit: "bullet", vol: 0.4,  push: 40,  shake: 0.20, flash: 0.05, mz: null, smoke: false },
+  { id: "laser",    name: "ปืนเลเซอร์",       fire: () => sfx.laser(),    miss: () => sfx.click1(),  burst: 1, color: "#35e6ff", style: "beam",    hit: "bullet", vol: 0.5,  push: 52,  shake: 0.22, flash: 0.12, mz: ["#1fa8ff", "#e6fdff", 0.9], smoke: false },
+  { id: "tesla",    name: "ปืนสายฟ้า",        fire: () => sfx.tesla(),    miss: () => sfx.click3(),  burst: 1, color: "#b48aff", style: "bolt",    hit: "bullet", vol: 0.55, push: 60,  shake: 0.32, flash: 0.14, mz: ["#8a5aff", "#f3ecff", 1], smoke: false },
+  { id: "grenade",  name: "ระเบิดมือ",       fire: () => sfx.grenade(),  miss: () => sfx.bowMiss(), burst: 1, color: "#3a3a3a", style: "lob",     hit: "heavy",  vol: 0.7,  push: 66,  shake: 0.42, flash: 0.12, mz: null, smoke: false, boom: 0.9 },
+  { id: "launcher", name: "ปืนยิงลูกระเบิด",  fire: () => sfx.launcher(), miss: () => sfx.click1(),  burst: 1, color: "#6d8a3a", style: "shell",   hit: "heavy",  vol: 0.7,  push: 78,  shake: 0.45, flash: 0.10, mz: ["#ff9a2e", "#fff3b0", 1.1], boom: 1.05 },
+  { id: "cannon",   name: "ปืนใหญ่มือถือ",    fire: () => sfx.cannon(),   miss: () => sfx.click1(),  burst: 1, color: "#2a2c38", style: "ball",    hit: "heavy",  vol: 0.7,  push: 94,  shake: 0.50, flash: 0.14, mz: ["#ff8a22", "#fff3b0", 1.45], boom: 1.2 },
+  { id: "bazooka",  name: "บาซูก้า",         fire: () => sfx.bazooka(),  miss: () => sfx.click1(),  burst: 1, color: "#ff4a2a", style: "rocket",  hit: "heavy",  vol: 0.7,  push: 120, shake: 0.60, flash: 0.15, mz: ["#ff9a2e", "#fff3b0", 1.15], boom: 1.5 },
 ];
 const zWeapon = () => {
   if (!zb) return ZWEAPONS[0];
-  let w = ZWEAPONS[0];
-  for (const wp of ZWEAPONS) if (zb.kills >= wp.min) w = wp;
-  return w;
+  return ZWEAPONS[Math.min(ZWEAPONS.length - 1, Math.floor(zb.kills / Z_WEAPON_KILLS))];
 };
 let ZW = 0, ZH = 0;
 // แคช offsetTop ไว้ (ล้างตอน zresize) — เดิมอ่านสดหลายครั้งต่อเฟรม หลัง HUD เขียน DOM
@@ -39,8 +51,8 @@ const zGroundY = () => {
 };
 
 /* ================= ภาพทั้งหมดปั้นด้วย Blender (ธ.ค. 2026) =================
-   โมเดล 3D แนวการ์ตูนถูกเรนเดอร์เป็นสไปรต์ไว้ก่อน (tools/zombie_sprites/: zchars.py ซอมบี้ 5 แบบ,
-   zhero.py ตำรวจ + อาวุธ 7 แบบ + รถกระบะ, zscene.py ฉาก 3 ย่าน, pack_sprites.py รวมเป็น WebP)
+   โมเดล 3D แนวการ์ตูนถูกเรนเดอร์เป็นสไปรต์ไว้ก่อน (tools/zombie_sprites/: zchars.py ซอมบี้ 10 แบบ,
+   zhero.py ตำรวจ + อาวุธ 17 แบบ + รถกระบะ, zscene.py ฉาก 8 ย่าน, pack_sprites.py รวมเป็น WebP)
    ข้อมูลเฟรมอยู่ใน ZOMBIE_ART (data/zombie_sprites.js) → ต่อเฟรมเกมมีแต่ drawImage
    หน่วยของเกม: 100 หน่วย = 1 เมตรในโมเดล, เท้าอยู่ที่ y = 0 */
 const ZA = typeof ZOMBIE_ART === "undefined" ? null : ZOMBIE_ART;
@@ -48,9 +60,25 @@ const Z_BED = 30;              // พื้นกระบะสูงจาก�
 const Z_WHEELS = [-162, -34];  // ตำแหน่งล้อเทียบกับตำรวจ, รัศมี 18.5
 const Z_LOSE = 1.6;            // วินาทีที่ตำรวจตกใจ-นั่งมึนก่อนขึ้นหน้าจบเกม
 const Z_DIE = 0.85, Z_FADE = 0.3;   // ท่าล้มของซอมบี้ แล้วสลายเป็นควัน
-const Z_FIRE = { bow: 0.5, pistol: 0.3, smg: 0.34, hmg: 0.38, sniper: 0.45, grenade: 0.55, bazooka: 0.6 };
-const Z_PLACE_KILLS = 20;      // ยิงครบทุกกี่ตัวรถจะขับเข้าย่านใหม่
-const Z_PLACES = ["town", "city", "park"];
+const Z_FIRE = { bow: 0.5, airgun: 0.36, pistol: 0.3, revolver: 0.38, smg: 0.34, tommy: 0.4, shotgun: 0.5, rifle: 0.36, hmg: 0.38, sniper: 0.45,
+  flamer: 0.6, laser: 0.36, tesla: 0.46, grenade: 0.55, launcher: 0.5, cannon: 0.66, bazooka: 0.6 };
+const Z_PLACE_KILLS = 15;      // ยิงครบทุกกี่ตัวรถจะขับเข้าย่านใหม่
+// ภาพทั้งเกมคลายแล้ว ~200 MB → ถือไว้เฉพาะที่ใช้ตอนนี้กับที่กำลังจะใช้ (zNeed/zArtStep)
+const Z_AHEAD = 8;             // เหลืออีกกี่ตัวจะเข้าย่านใหม่ → เริ่มโหลดฉากและซอมบี้ของย่านนั้น
+const Z_GUNS_AHEAD = 1;        // โหลดปืนล่วงหน้ากี่กระบอก (= 4 ตัวก่อนได้ใช้)
+const Z_CAST = 5, Z_CAST_STEP = 3;   // ย่านละ 5 แบบ, ย่านถัดไปเปลี่ยนหน้าใหม่ 3 แบบ → ครบ 10 แบบใน 3 ย่าน
+const Z_PLACES = ["town", "city", "park", "harbor", "school", "snow", "funfair", "farm"];
+// ลำดับย่านสุ่มใหม่ทุกเกม (ย่านแรกไม่ซ้ำกับเกมก่อน) — สุ่มไว้ตั้งแต่เปิดหน้าตั้งค่า จะได้โหลดภาพของย่านแรก ๆ รอไว้
+// ลำดับซอมบี้ (zRing) ก็สุ่มใหม่ทุกเกมเช่นกัน
+let zOrder = [], zRing = [], zOrderFresh = false;
+function zNewOrder() {
+  const last = zOrder[0], have = Z_PLACES.filter((id) => !ZA || ZA.places[id]);
+  zOrder = shuffle([...have]);
+  if (zOrder[0] === last && zOrder.length > 1) zOrder.push(zOrder.shift());
+  zRing = ZA ? shuffle(Object.keys(ZA.zombies)) : [];
+  zOrderFresh = true;
+}
+const zCast = (ring, leg) => ring.slice(0, Z_CAST).map((_, i) => ring[(leg * Z_CAST_STEP + i) % ring.length]);
 
 // ขนาดตัวละคร/ฉากตามจอ: เดิมตัวละครสูง 110 px เท่ากันทุกจอ บนแท็บเล็ตจึงเล็กมาก
 let zU = 1, zB = 1;
@@ -70,25 +98,95 @@ const zHitX = () => zPoliceX() + 60 * zU;     // ซอมบี้มาถึ�
 const zSpawnX = () => zHitX() + ZW - 12 - zPoliceX();
 const zTruckBob = () => (Math.sin(zb.scroll * 0.16) * 0.9 + Math.sin(zb.scroll * 0.057) * 0.7) * zU;
 const zGunTip = () => {
-  const p = ZA && ZA.police[zb.weaponId];
+  const p = ZA && ZA.police[zGunShown()];
   const t = p ? p.tip : [50, 60];
   return { x: zPoliceX() + t[0] * zU, y: zGroundY() - (Z_BED + t[1]) * zU };
 };
 
 /* ---- โหลดภาพ (crImg ใน 03-helpers.js) ----
-   ฉากแรก ซอมบี้ และตำรวจถูกโหลดตั้งแต่เปิดหน้าตั้งค่า, ฉากถัดไปโหลดล่วงหน้า 10 ตัวก่อนถึง */
+   zNeed() เป็นที่เดียวที่บอกว่ายิงไปแล้ว kills ตัวต้องมีภาพอะไรบ้าง: หน้าโหลดเช็กตามนี้ (kills = 0),
+   ระหว่างเล่น zArtStep() โหลดของที่กำลังจะใช้ แล้วทิ้งของที่เลิกใช้. เน็ตหลุดกลางเกม = ใช้ของเดิมต่อ ไม่ทิ้งอะไร */
 const Z_BOOM = ["sprites/bomb/fire-a.webp", "sprites/bomb/fire-b.webp", "sprites/bomb/smoke.webp"];
+const zGunIcon = (id) => `icons/ui/weapon-${id}.webp`;
+const zPlaceSrcs = (id) => [ZA.places[id].near[0], ZA.places[id].far[0]];
+const zReady = (...srcs) => srcs.every((s) => crImgs[s] && crImgs[s].ok);
+// ภาพที่ผลัดกันใช้ (รถ/เมฆ/ดวงจันทร์ใน kit, ท่าแพ้ และไฟระเบิด อยู่ตลอดเกม) — อยู่ใน crSheets จึงทิ้งแล้วคืนหน่วยความจำจริง
+const Z_SHEETS = ZA ? [...Object.values(ZA.zombies), ...Object.values(ZA.police).filter((s) => s !== ZA.police.lose)].map((s) => s.src)
+  .concat(Object.keys(ZA.places).flatMap(zPlaceSrcs)) : [];
+if (ZA) [...Z_SHEETS, ZA.police.lose.src].forEach((s) => crSheets.add(s));
+function zNeed(kills, order, ring) {
+  const leg = Math.floor(kills / Z_PLACE_KILLS), gun = Math.min(ZWEAPONS.length - 1, Math.floor(kills / Z_WEAPON_KILLS));
+  const legs = kills % Z_PLACE_KILLS >= Z_PLACE_KILLS - Z_AHEAD ? [leg, leg + 1] : [leg];
+  return {
+    guns: ZWEAPONS.slice(gun, gun + 1 + Z_GUNS_AHEAD).map((w) => w.id),
+    places: legs.map((n) => order[n % order.length]),
+    zombies: [...new Set(legs.flatMap((n) => zCast(ring, n)))],
+  };
+}
+function zArtStep() {
+  if (!ZA) return;
+  const n = zb ? zNeed(zb.kills, zb.order, zb.ring) : zNeed(0, zOrder, zRing);
+  const srcs = [...n.guns.flatMap((id) => [ZA.police[id].src, zGunIcon(id)]), ...n.places.flatMap(zPlaceSrcs), ...n.zombies.map((id) => ZA.zombies[id].src)];
+  if (!zb) srcs.forEach((s) => crImg(s));
+  else if (!zReady(...srcs)) {                      // ระหว่างเล่น: โหลดทีละใบ ไม่ให้ส่งภาพใหญ่เข้า GPU พร้อมกัน; ยังไม่ครบ = เก็บของเดิมไว้แทนก่อน
+    if (srcs.every((s) => !crImgs[s] || crImgs[s].ok)) crImg(srcs.find((s) => !crImgs[s]));
+    return;
+  }
+  const keep = new Set(srcs);
+  if (zb) {
+    for (const z of zb.zombies) if (z.art) keep.add(z.art.src);
+    keep.add(ZA.police[zb.weaponId].src).add(ZA.police[zb.gunShown].src);
+    for (const id of [zb.place, zb.placeFade && zb.placePrev]) if (id) zPlaceSrcs(id).forEach((s) => keep.add(s));
+  }
+  for (const s of Z_SHEETS) if (!keep.has(s)) crDrop(s);
+}
 function zLoadArt() {
   if (!ZA) return;
+  if (!zOrderFresh) zNewOrder();
   crImg(ZA.kit.src);
-  zLoadPlace(Z_PLACES[0]);
-  for (const s of Object.values(ZA.zombies)) crImg(s.src);
-  for (const s of Object.values(ZA.police)) crImg(s.src);
+  crImg(ZA.police.lose.src);
   Z_BOOM.forEach((s) => crImg(s));
+  zArtStep();
 }
-function zLoadPlace(id) {
-  const p = ZA.places[id];
-  return crImg(p.near[0]).ok & crImg(p.far[0]).ok;    // & (ไม่ใช่ &&) เพื่อสั่งโหลดทั้งคู่
+// ปืนที่วาดในมือตำรวจ: ภาพปืนใหม่ยังไม่มา (เน็ตช้า) → ถือกระบอกเดิมไปก่อน
+function zGunShown() {
+  if (ZA && zReady(ZA.police[zb.weaponId].src)) zb.gunShown = zb.weaponId;
+  return zb.gunShown;
+}
+// ของที่หน้าโหลด (crLoadGame) ต้องเช็กให้ครบก่อนเริ่ม: ซอมบี้ของย่านแรก ปืนชุดแรก (+ รูปบนแถบคะแนน) ท่าแพ้ รถ ฉากแรก ระเบิด เสียง
+function zLoadItems() {
+  const sound = { name: "เสียงปืนและเสียงกระสุนโดนตัว", fx: [...Object.keys(HIT_SOUND), "jet", "boom"] };
+  if (!ZA) return [sound];
+  const names = { office: "ซอมบี้พนักงานออฟฟิศ", jiangshi: "ซอมบี้เจียงซือ", student: "ซอมบี้นักเรียน", chef: "ซอมบี้เชฟ", worker: "ซอมบี้ช่าง",
+    doctor: "ซอมบี้หมอ", farmer: "ซอมบี้ชาวนา", opera: "ซอมบี้นักแสดงงิ้ว", kungfu: "ซอมบี้นักกังฟู", granny: "ซอมบี้คุณยาย" };
+  const places = { town: "ฉากย่านร้านค้า", city: "ฉากในเมือง", park: "ฉากสวนสาธารณะ", harbor: "ฉากท่าเรือ", school: "ฉากโรงเรียน", snow: "ฉากหมู่บ้านหิมะ", funfair: "ฉากสวนสนุก", farm: "ฉากหมู่บ้านชาวนา" };
+  const need = zNeed(0, zOrder, zRing);
+  const kit = ZA.kit, sheet = (s) => [s.src, ...crSheetSize(s.f)], strip = (s) => [s[0], s[1] + s[2], s[3]];
+  return [
+    ...need.zombies.map((id) => {
+      const s = ZA.zombies[id];
+      return { name: names[id], srcs: [sheet(s)], draw: (c, n) => crLoadPic(c, n, s.src, s.f[0]) };
+    }),
+    ...need.guns.map((id) => {
+      const s = ZA.police[id];
+      return { name: "ตำรวจถือ" + ZWEAPONS.find((w) => w.id === id).name, srcs: [sheet(s), [zGunIcon(id), 1, 1]], draw: (c, n) => crLoadPic(c, n, s.src, s.f[0]) };
+    }),
+    { name: "ตำรวจตอนแพ้", srcs: [sheet(ZA.police.lose)], draw: (c, n) => crLoadPic(c, n, ZA.police.lose.src, ZA.police.lose.f[ZA.police.lose.f.length - 1]) },
+    { name: "รถกระบะตำรวจ", srcs: [[kit.src, ...crSheetSize(Object.values(kit.items))]], draw(c, n) {
+      const u = n * 0.94 / 236, x = n * 0.03 + 194.5 * u, y = n * 0.8;          // กระบะกว้าง 236 หน่วย ท้ายซ้ายอยู่ที่ -194.5
+      zKit(c, "truck_back", x, y, u); zKit(c, "truck_front", x, y, u);
+      for (const w of Z_WHEELS) zKit(c, "wheel", x + w * u, y - 13.4 * u, u);
+    } },
+    ...need.places.map((id) => {
+      const { near, far } = ZA.places[id];
+      return { name: places[id], srcs: [strip(near), strip(far)], draw(c, n) {
+        crLoadPic(c, n, far[0], [0, 0, far[3], far[3]], true);
+        crLoadPic(c, n, near[0], [0, 0, near[3], near[3]], true);
+      } };
+    }),
+    { name: "ไฟและควันระเบิด", srcs: Z_BOOM.map((s) => [s, 1, 1]), draw: (c, n) => { crLoadPic(c, n, Z_BOOM[2]); crLoadPic(c, n, Z_BOOM[0]); } },
+    sound,
+  ];
 }
 
 /* ---- ความละเอียดที่ใช้วาด (ต.ค. 2026 รอบ 4: APK ยังกระตุกทั้งมือถือและแท็บเล็ต) ----
@@ -143,7 +241,8 @@ function zSky(id) {
   c.globalAlpha = 0.5; c.drawImage(halo, mx - R * 2.9, my - R * 2.9, R * 5.8, R * 5.8);
   c.globalAlpha = 1;
   if (kit && kit.ok) zKit(c, "moon", mx, my, R / 100);
-  if (kit && kit.ok) zSkyLayers = Object.fromEntries(Object.entries(zSkyLayers).filter(([k]) => k !== id));
+  // เก็บไว้แค่ย่านปัจจุบันกับย่านก่อนหน้า (ภาพเต็มจอ ใบละหลาย MB)
+  zSkyLayers = Object.fromEntries(Object.entries(zSkyLayers).filter(([k]) => k !== id && zb && [zb.place, zb.placePrev].includes(k.replace("+", ""))));
   return (zSkyLayers[key] = L);
 }
 
@@ -252,19 +351,24 @@ const zFirst = (s) => s.split(/[｜|]/)[0].trim();
 
 function startZombieGame(level) {
   currentLevel = level;
+  lastStarter = () => startZombieGame(level);
+  if (!zOrderFresh) zNewOrder();                    // ใช้แล้วใน zBegin — กดกลับจากหน้าโหลดแล้วเข้าใหม่ได้ชุดเดิมที่โหลดค้างไว้
+  zArtStep();
+  crLoadGame("zombie", zLoadItems(), () => zBegin(level));
+}
+function zBegin(level) {
+  currentLevel = level;
   pool = getVocabPool(level);
   if (!pool.length) pool = getVocabPool("1");
-  lastStarter = () => startZombieGame(level);
-  zLoadArt();
-  warmFx(Object.keys(HIT_SOUND));
+  zOrderFresh = false;
   zb = {
     score: 0, kills: 0, combo: 0, elapsed: 0, timeLeft: zDuration,
     spawnTimer: 0, nextSpawn: 1.0, stunUntil: 0,
     zombies: [], bullets: [], particles: [], floaters: [], options: [],
     scroll: 0, sky: 0, clock: 0, fireT: -1, flash: 0, shake: 0,
-    place: Z_PLACES[0], placePrev: null, placeFade: 0,
+    order: [...zOrder], ring: [...zRing], artT: 0, place: zOrder[0], placePrev: null, placeFade: 0,
     paused: false, ending: false, endTimer: 0, lastTime: performance.now(),
-    weaponId: "bow", upgradeFlash: 0, done: new Set(),
+    weaponId: "bow", gunShown: "bow", upgradeFlash: 0, done: new Set(),
   };
   switchScreen($("zombie"));
   // resize หลังจอแสดงแล้ว เพื่อให้ zGroundY อ่าน offsetTop จริงของ #zombieBar (ไม่ใช่ค่าสำรอง)
@@ -315,8 +419,10 @@ function spawnZombie() {
   const usedPinyin = new Set(alive.map((z) => z.word[1]));
   let w = pick(pool), guard = 0;
   while (usedPinyin.has(w[1]) && guard++ < 200) w = pick(pool);
-  // ไม่ให้หน้าซ้ำกับตัวล่าสุด
-  const arts = ZA ? Object.values(ZA.zombies).filter((a) => a !== zb.lastArt) : [];
+  // ซอมบี้ประจำย่านนี้ ไม่ให้หน้าซ้ำกับตัวล่าสุด (ภาพของย่านใหม่ยังไม่มา → ใช้แบบที่มีอยู่)
+  const ready = ZA ? Object.values(ZA.zombies).filter((a) => zReady(a.src)) : [];
+  const cast = ZA ? zCast(zb.ring, Math.floor(zb.kills / Z_PLACE_KILLS)).map((id) => ZA.zombies[id]).filter((a) => ready.includes(a)) : [];
+  const arts = (cast.length > 1 ? cast : ready).filter((a) => a !== zb.lastArt);
   const z = {
     word: w, x: zSpawnX(), speed: zSpeed() * rand(0.9, 1.1),
     phase: rand(0, 6.28), cyc: Math.random(), hit: false, dead: false, fall: 0,
@@ -382,31 +488,33 @@ function fireZOption(i) {
       zb.weaponId = newWp.id;
       zb.upgradeFlash = 1.5;
       sfx.upgrade();
-      showToast(`<span class="toast-zh">อัปเกรดอาวุธ!</span> <span class="toast-py"><i class="pic pic-weapon" data-w="${newWp.id}"></i> ${newWp.name}</span>`, "ztoast", 2500);
+      // ชื่อปืนใหม่ลอยเหนือหัวตำรวจ — กล่องคำแปลจะได้ยังขึ้นทุกคำ
+      const top = $("zombie").querySelector(".hud-weapon").getBoundingClientRect().bottom + 18;
+      zb.floaters.push({ x: zPoliceX(), y: Math.max(top, zGroundY() - 142 * zU), text: "ได้ " + newWp.name + "!", age: 0, life: 1.7, rise: 9, keep: true });
     }
     const wp = newWp;
     zb.fireT = 0; zb.flash = wp.flash * 1.6; zb.shake = wp.shake;
     const tip = zGunTip();
     // burst fire for SMG/HMG
     for (let s = 0; s < wp.burst; s++) {
-      const delay = s * 70 + (wp.bulletStyle === "lob" ? 130 : 0);   // ระเบิดมือออกจากมือตอนเหวี่ยงแขนถึงหน้า
+      const delay = s * (wp.burst > 3 ? 58 : 70) + (wp.style === "lob" ? 130 : 0);   // ระเบิดมือออกจากมือตอนเหวี่ยงแขนถึงหน้า
       setTimeout(() => {
         if (!zb || zb.ending) return;
-        zb.bullets.push({ x: tip.x, y: tip.y + rand(-3, 3) * zU, from: tip, target, color: wp.bulletColor, style: wp.bulletStyle, explosion: wp.explosion,
-                          hit: wp.hit, hitVol: s ? 0.4 : wp.hit === "heavy" ? 0.7 : 0.55 });   // ยิงรัว: นัดแรกดังสุด
+        zb.bullets.push({ x: tip.x, y: tip.y + rand(-3, 3) * zU, from: tip, target, wp, seed: rand(0, 100), color: wp.color, style: wp.style,
+                          hitVol: s ? 0.4 : wp.vol });   // ยิงรัว: นัดแรกดังสุด
         if (wp.burst > 1) zb.flash = wp.flash * 1.6;
       }, delay);
     }
     wp.fire();
-    // ควันปากกระบอก (ธนูกับระเบิดมือไม่มี)
-    if (wp.id !== "bow" && wp.id !== "grenade") {
+    // ควันปากกระบอก (ธนู ระเบิดมือ ไฟ เลเซอร์ และสายฟ้าไม่มี)
+    if (wp.smoke !== false) {
       for (let i = 0; i < 3; i++) {
         zAddParticle({ kit: "puff", x: tip.x + rand(0, 10) * zU, y: tip.y + rand(-5, 3) * zU, vx: rand(20, 80), vy: rand(-45, -15),
                        life: rand(0.35, 0.6), age: 0, r: rand(0.14, 0.24) * zU, grow: 0.8, rot: rand(0, 6) });
       }
     }
     zb.floaters.push({ x: target.x, y: Math.max(26, zBubblePos(target).y - 8), text: "+" + pts, age: 0, life: 0.9 });
-    if (!zb.upgradeFlash) showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`, "ztoast", 3000);
+    showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`, "ztoast", 3000);
     speakWordHit(w);
     zoptBtns[i].classList.add("flash-right");
     setTimeout(() => zoptBtns[i].classList.remove("flash-right"), 250);
@@ -444,8 +552,9 @@ zcanvas.addEventListener("click", (e) => {
   if (target) crOpenCanvasTextBubble(target.word[0], e.clientX, e.clientY);
 });
 
-function killZombie(z, boom) {
+function killZombie(z, boom, wp) {
   z.dead = true; z.fall = 0;
+  z.push = wp ? wp.push * 4 * zU : 0;                // ปืนแรงกว่า = กระเด็นไกลกว่า (ความเร็วเริ่ม, หน่วงลงใน zUpdate)
   sfx.groan();
   const y = zGroundY() - 62 * z.scale * zU;
   // เมือกเขียวกระเซ็น + หยดเมือก + ดาว (ไม่มีเลือด)
@@ -461,18 +570,36 @@ function killZombie(z, boom) {
                    life: rand(0.55, 0.9), age: 0, r: rand(0.24, 0.44) * zU, gravity: true, rot: rand(0, 6), vr: rand(-7, 7), fade: true });
   }
 }
-// ไฟกับควันสมจริง ใช้ภาพชุดเดียวกับเกมปลดระเบิด — ระเบิดมือ/บาซูก้า
-function zExplode(x, y) {
+// ผลตอนโดนของปืนพิเศษ: ไฟลุกท่วมตัว / ประกายไฟฟ้า
+function zBurn(z) {
+  const y = zGroundY() - 58 * z.scale * zU;
+  for (let i = 0; i < 6; i++) {
+    zAddParticle({ img: Z_BOOM[i % 2], x: z.x + rand(-16, 16) * zU, y: y + rand(-26, 30) * zU, vx: rand(10, 60), vy: rand(-60, -20),
+                   life: rand(0.4, 0.75), age: -i * 0.04, r: rand(26, 44) * zU, rot: rand(0, 6) });
+  }
+  for (let i = 0; i < 2; i++) {
+    zAddParticle({ img: Z_BOOM[2], x: z.x + rand(-10, 14) * zU, y: y - 20 * zU, vx: rand(0, 40), vy: rand(-80, -40), life: rand(0.7, 1), age: -0.2, r: rand(30, 46) * zU, rot: rand(0, 6), a: 0.6 });
+  }
+}
+function zZap(z, color) {
+  const y = zGroundY() - 58 * z.scale * zU;
+  for (let i = 0; i < 18; i++) {
+    const a = rand(0, 6.28), sp = rand(120, 380) * zU;
+    zAddParticle({ x: z.x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.2, 0.5), age: 0, r: rand(1.4, 3.4) * zU, color: i % 3 ? color : "#ffffff" });
+  }
+}
+// ไฟกับควันสมจริง ใช้ภาพชุดเดียวกับเกมปลดระเบิด — ระเบิดมือ/ปืนยิงลูกระเบิด/ปืนใหญ่/บาซูก้า (s = ขนาด)
+function zExplode(x, y, s = 1) {
   for (let i = 0; i < 6; i++) {
     zAddParticle({ img: Z_BOOM[2], x: x + rand(-20, 20) * zU, y: y + rand(-14, 14) * zU, vx: rand(-34, 34), vy: rand(-70, -24),
-                   life: rand(0.8, 1.35), age: -0.10 - i * 0.03, r: rand(46, 78) * zU, rot: rand(0, 6), a: 0.75 });
+                   life: rand(0.8, 1.35), age: -0.10 - i * 0.03, r: rand(46, 78) * zU * s, rot: rand(0, 6), a: 0.75 });
   }
   for (let i = 0; i < 4; i++) {
     zAddParticle({ img: Z_BOOM[i % 2], x: x + rand(-12, 12) * zU, y: y + rand(-10, 10) * zU, vx: rand(-24, 24), vy: rand(-40, 0),
-                   life: rand(0.35, 0.6), age: -i * 0.03, r: rand(62, 88) * zU, rot: rand(0, 6) });
+                   life: rand(0.35, 0.6), age: -i * 0.03, r: rand(62, 88) * zU * s, rot: rand(0, 6) });
   }
   for (let i = 0; i < 16; i++) {
-    const a = rand(-3.14, 0.2), sp = rand(160, 460) * zU;
+    const a = rand(-3.14, 0.2), sp = rand(160, 460) * zU * s;
     zAddParticle({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(0.4, 0.9), age: 0, r: rand(1.6, 4) * zU,
                    color: pick(["#ff6a3a", "#ffaa3a", "#ffd76a"]), gravity: true });
   }
@@ -509,10 +636,10 @@ function zUpdate(dt) {
     ensureZPlayable();
   }
 
-  // ครบทุก 20 ตัวเข้าย่านใหม่ (รอภาพโหลดเสร็จก่อน)
-  const place = Z_PLACES[Math.floor(zb.kills / Z_PLACE_KILLS) % Z_PLACES.length];
-  if (ZA && zb.kills % Z_PLACE_KILLS >= 10) zLoadPlace(Z_PLACES[(Math.floor(zb.kills / Z_PLACE_KILLS) + 1) % Z_PLACES.length]);
-  if (ZA && place !== zb.place && !zb.placeFade && zLoadPlace(place)) { zb.placePrev = zb.place; zb.place = place; zb.placeFade = 1; }
+  if ((zb.artT -= dt) <= 0) { zb.artT = 0.4; zArtStep(); }   // เป็นจังหวะ ไม่ใช่ทุกเฟรม (เน็ตหลุด = ขอใหม่ไม่ถี่เกินไป)
+  // ครบทุก Z_PLACE_KILLS ตัวเข้าย่านใหม่ (รอภาพโหลดเสร็จก่อน)
+  const place = zb.order[Math.floor(zb.kills / Z_PLACE_KILLS) % zb.order.length];
+  if (ZA && place !== zb.place && !zb.placeFade && zReady(...zPlaceSrcs(place))) { zb.placePrev = zb.place; zb.place = place; zb.placeFade = 1; }
 
   const hitX = zHitX();
   const moving = zWalking().sort((a, b) => a.x - b.x);
@@ -535,7 +662,8 @@ function zUpdate(dt) {
   for (let i = zb.zombies.length - 1; i >= 0; i--) {
     const z = zb.zombies[i];
     if (!z.dead) continue;
-    z.x += drive;                                   // ล้มแล้ว: ติดไปกับถนน
+    z.x += drive + z.push * dt;                      // ล้มแล้ว: ติดไปกับถนน + แรงกระเด็น
+    z.push *= Math.exp(-4 * dt);
     const before = z.fall;
     z.fall += dt;
     if (before < Z_DIE && z.fall >= Z_DIE) {         // สลายเป็นควัน
@@ -548,20 +676,32 @@ function zUpdate(dt) {
   }
   for (let i = zb.bullets.length - 1; i >= 0; i--) {
     const b = zb.bullets[i];
-    b.x += 2400 * dt;
+    b.x += (Z_SPEED[b.style] || 2400) * dt;
+    if (b.style === "flame" && b.x < b.target.x) {   // สายไฟ: ปล่อยเปลวตามทางที่ไฟพุ่งไป ยิ่งไกลยิ่งบาน
+      const q = Math.min(1, (b.x - b.from.x) / Math.max(1, b.target.x - b.from.x));
+      zAddParticle({ img: Z_BOOM[zb.particles.length % 2], x: b.x, y: b.y + rand(-4, 4) * zU - q * 8 * zU, vx: 260, vy: rand(-30, 6),
+                     life: rand(0.26, 0.42), age: 0, r: (13 + 26 * q) * zU, rot: rand(0, 6) });
+    }
     if (b.x >= b.target.x - 10) {
-      sfx.bulletHit(b.hit, b.hitVol);
-      if (b.explosion) {
-        zExplode(b.target.x, zGroundY() - 58 * zU);
-        zb.shake = Math.max(zb.shake, 0.5);
+      const wp = b.wp, z = b.target, y = zGroundY() - 58 * z.scale * zU;
+      sfx.bulletHit(wp.hit, b.hitVol);
+      if (b.style === "beam" || b.style === "bolt") {
+        zAddParticle({ ray: b.style, x: b.from.x, y: b.from.y, x1: z.x, y1: y, vx: 0, vy: 0, seed: b.seed, color: b.color, life: b.style === "beam" ? 0.18 : 0.26, age: 0 });
+        zZap(z, b.color);
+        sfx.sizzle();
+      } else if (b.style === "flame") { zBurn(z); sfx.sizzle(); }
+      if (wp.boom) {
+        zExplode(z.x, zGroundY() - 58 * zU, wp.boom);
+        zb.shake = Math.max(zb.shake, 0.3 + 0.2 * wp.boom);
+        if (b.style === "shell" || b.style === "ball") sfx.meteorBoom(0.32);
       }
-      killZombie(b.target, b.explosion); zb.bullets.splice(i, 1);
+      killZombie(z, wp.boom || b.style === "flame", wp); zb.bullets.splice(i, 1);
     }
   }
   zStepParticles(dt);
   for (let i = zb.floaters.length - 1; i >= 0; i--) {
     const f = zb.floaters[i];
-    f.age += dt; f.y -= 45 * dt;
+    f.age += dt; f.y -= (f.rise || 45) * dt;
     if (f.age >= f.life) zb.floaters.splice(i, 1);
   }
   updateZombieHUD();
@@ -612,11 +752,25 @@ function zDrawPlace(c, id) {
 function zDrawBackground(c) {
   // เข้าย่านใหม่ (placeFade 1 → 0): ฉากเก่ามืดลง แล้วฉากใหม่สว่างขึ้น — วาดทีละฉาก ไม่ซ้อนสองฉากพร้อมกัน
   const f = zb.placeFade;
-  zDrawPlace(c, f > 0.5 && zb.placePrev ? zb.placePrev : zb.place);
+  const id = f > 0.5 && zb.placePrev ? zb.placePrev : zb.place;
+  zDrawPlace(c, id);
+  if (id === "snow") zDrawSnow(c);
   if (f > 0) {
     c.fillStyle = `rgba(8,6,30,${Math.min(1, (f > 0.5 ? 1 - f : f) * 2)})`;
     c.fillRect(0, 0, ZW, zGroundY() + 58 * zB);
   }
+}
+
+// หิมะโปรย (วาดเป็น path เดียว ไม่มีภาพเพิ่ม)
+function zDrawSnow(c) {
+  c.fillStyle = "rgba(240,248,255,.8)";
+  c.beginPath();
+  for (let i = 0; i < 44; i++) {
+    const s = 1.1 + (i % 4) * 0.55, h = zGroundY() + 50 * zB;
+    const x = (((i * 137.5 + Math.sin(zb.clock * 0.9 + i) * 14 + zb.scroll * (0.3 + 0.2 * (i % 4))) % ZW) + ZW) % ZW, y = (i * 71.3 + zb.clock * (24 + 13 * (i % 4))) % h;
+    c.moveTo(x + s, y); c.arc(x, y, s, 0, 6.28);
+  }
+  c.fill();
 }
 
 // ไฟไซเรนบนรถ: สลับแดง/น้ำเงิน
@@ -641,7 +795,7 @@ function zDrawTruck(c, front) {
 
 function zDrawPolice(c) {
   const x = zPoliceX(), y = zGroundY() - Z_BED * zU - zTruckBob();
-  const p = ZA && ZA.police[zb.ending ? "lose" : zb.weaponId], s = p && crImgs[p.src];
+  const p = ZA && ZA.police[zb.ending ? "lose" : zGunShown()], s = p && crImgs[p.src];
   if (!s || !s.ok) {                                // ภาพยังไม่มา: ตุ๊กตาง่าย ๆ
     c.fillStyle = "#2f6fe0"; c.beginPath(); c.ellipse(x, y - 34 * zU, 17 * zU, 34 * zU, 0, 0, 6.28); c.fill();
     c.fillStyle = "#ffc9a0"; c.beginPath(); c.arc(x, y - 82 * zU, 23 * zU, 0, 6.28); c.fill();
@@ -663,14 +817,15 @@ function zDrawPolice(c) {
 
 // แสงปากกระบอก (ปืนกับบาซูก้าเท่านั้น): แสงฟุ้ง + ดาวไฟ ไม่สร้าง gradient ใหม่
 function zDrawMuzzleFlash(c) {
-  if (zb.flash <= 0 || zb.ending || zb.weaponId === "bow" || zb.weaponId === "grenade") return;
-  const tip = zGunTip(), fa = Math.min(1, zb.flash / 0.07), u = zU * (zb.weaponId === "bazooka" ? 1.15 : zb.weaponId === "sniper" || zb.weaponId === "hmg" ? 1 : 0.8);
+  const mz = zWeapon().mz;
+  if (zb.flash <= 0 || zb.ending || !mz) return;
+  const tip = zGunTip(), fa = Math.min(1, zb.flash / 0.07), u = zU * mz[2];
   glowOn(c);
   c.globalAlpha = fa * 0.9;
-  c.drawImage(zGlowSprite, tip.x - 46 * u, tip.y - 46 * u, 100 * u, 92 * u);
+  c.drawImage(mz[0][1] === "f" ? zGlowSprite : zBlueSprite, tip.x - 46 * u, tip.y - 46 * u, 100 * u, 92 * u);
   glowOff(c);
   c.globalAlpha = fa;
-  for (const [col, big, small] of [["#ff9a2e", 25, 10], ["#fff3b0", 15, 6]]) {
+  for (const [col, big, small] of [[mz[0], 25, 10], [mz[1], 15, 6]]) {
     c.fillStyle = col;
     c.beginPath();
     for (let i = 0; i < 12; i++) {
@@ -703,8 +858,61 @@ function zDrawZombie(c, z) {
   c.globalAlpha = 1;
 }
 
+const Z_SPEED = { beam: 6500, bolt: 6500, flame: 1500, ball: 1900, shell: 2000 };   // px/วินาที (นอกนั้น 2400)
+// ลำแสงเลเซอร์ (ตรง 3 ชั้น) / สายฟ้า (หยักสุ่มใหม่ทุกเฟรม + แขนงสั้น), a = ความทึบ
+function zDrawRay(c, kind, x0, y0, x1, y1, color, a, seed) {
+  glowOn(c);
+  c.lineCap = c.lineJoin = "round";
+  const path = () => {
+    c.beginPath(); c.moveTo(x0, y0);
+    if (kind === "bolt") {
+      const n = Math.max(4, Math.round((x1 - x0) / (34 * zU))), r = seededRng(Math.floor(seed * 97 + zb.clock * 28));
+      for (let i = 1; i < n; i++) {
+        const q = i / n, x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q + (r() - 0.5) * 38 * zU;
+        c.lineTo(x, y);
+        if (r() < 0.22) { c.lineTo(x + (r() - 0.2) * 34 * zU, y + (r() - 0.5) * 60 * zU); c.moveTo(x, y); }
+      }
+    }
+    c.lineTo(x1, y1);
+  };
+  path();
+  const w = kind === "beam" ? [17, 9, 3.6] : [11, 5, 2.2];
+  [[color, 0.30], [color, 0.75], ["#ffffff", 1]].forEach(([col, k], i) => { c.globalAlpha = a * k; c.strokeStyle = col; c.lineWidth = w[i] * zU; c.stroke(); });
+  glowOff(c);
+  c.globalAlpha = 1;
+}
 function zDrawBullet(c, b) {
   const tip = b.from;
+  if (b.style === "flame") return;                    // วาดเป็นอนุภาคไฟ
+  if (b.style === "beam" || b.style === "bolt") {
+    const y1 = zGroundY() - 58 * b.target.scale * zU, q = Math.min(1, (b.x - tip.x) / Math.max(1, b.target.x - tip.x));
+    zDrawRay(c, b.style, tip.x, tip.y, Math.min(b.x, b.target.x), tip.y + (y1 - tip.y) * q, b.color, 1, b.seed);
+    return;
+  }
+  if (b.style === "ball") {
+    glowOn(c); c.globalAlpha = 0.5;
+    c.drawImage(zGlowSprite, b.x - 62 * zU, b.y - 17 * zU, 62 * zU, 34 * zU);
+    glowOff(c); c.globalAlpha = 1;
+    zKit(c, "ball", b.x, b.y, zU * 1.25, b.x * 0.02);
+    return;
+  }
+  if (b.style === "shell") {
+    const dist = Math.max(b.target.x - tip.x, 1), q = Math.min(1, (b.x - tip.x) / dist), h = Math.min(60 * zU, dist * 0.16);
+    zKit(c, "shell", b.x, b.y - Math.sin(q * 3.14) * h, zU * 1.3, Math.atan2(-Math.cos(q * 3.14) * 3.14 * h, dist));
+    return;
+  }
+  if (b.style === "pellets") {                        // ลูกปราย 7 เม็ด บานออกตามระยะ
+    glowOn(c); c.lineCap = "round";
+    for (let i = 0; i < 7; i++) {
+      const d = b.x - tip.x, k = (i - 3) / 3, x = b.x - ((i * 37) % 5) * 7 * zU, y = b.y + k * Math.min(34 * zU, d * 0.075), y0 = b.y + k * Math.min(34 * zU, Math.max(0, d - 26 * zU) * 0.075);
+      c.globalAlpha = 0.5; c.strokeStyle = b.color; c.lineWidth = 6 * zU;
+      c.beginPath(); c.moveTo(Math.max(tip.x, x - 26 * zU), y0); c.lineTo(x, y); c.stroke();
+      c.globalAlpha = 1; c.strokeStyle = "#fff6c8"; c.lineWidth = 2.6 * zU;
+      c.beginPath(); c.moveTo(Math.max(tip.x, x - 18 * zU), y0); c.lineTo(x, y); c.stroke();
+    }
+    glowOff(c);
+    return;
+  }
   if (b.style === "arrow") {
     zKit(c, "arrow", b.x - 40 * zU, b.y, zU);
   } else if (b.style === "lob") {
@@ -734,7 +942,8 @@ function zDrawParticles(c) {
   for (const p of zb.particles) {
     if (p.age < 0) continue;
     const q = p.age / p.life;
-    if (p.kit) {
+    if (p.ray) zDrawRay(c, p.ray, p.x, p.y, p.x1, p.y1, p.color, 1 - q, p.seed);   // แสงค้างหลังโดนตัว
+    else if (p.kit) {
       c.globalAlpha = p.fade ? Math.min(1, (1 - q) * 2.2) : 1 - q;
       const s = p.r * (p.grow ? 0.35 + 0.65 * Math.min(1, q * 5) + p.grow * q : 1);
       zKit(c, p.kit, p.x, p.y, s, p.rot || 0);
@@ -748,7 +957,7 @@ function zDrawParticles(c) {
   }
   glowOn(c);
   for (const p of zb.particles) {
-    if (p.kit || p.img || p.age < 0) continue;
+    if (p.kit || p.img || p.ray || p.age < 0) continue;
     c.globalAlpha = 1 - p.age / p.life;
     c.fillStyle = p.color;
     c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.28); c.fill();
@@ -785,9 +994,10 @@ function zDraw() {
     c.lineWidth = 5; c.strokeStyle = "rgba(20,14,46,.85)"; c.lineJoin = "round";
     for (const f of zb.floaters) {
       c.globalAlpha = Math.min(1, (1 - f.age / f.life) * 2);
-      c.strokeText(f.text, f.x, f.y);
-      c.fillStyle = "#ffd76a";
-      c.fillText(f.text, f.x, f.y);
+      const x = f.keep ? Math.max(f.x, c.measureText(f.text).width / 2 + 10) : f.x;   // ชื่อปืนใหม่ไม่ตกขอบซ้าย
+      c.strokeText(f.text, x, f.y);
+      c.fillStyle = f.keep ? "#7dffb0" : "#ffd76a";
+      c.fillText(f.text, x, f.y);
     }
     c.globalAlpha = 1;
   }
@@ -813,7 +1023,7 @@ function zDraw() {
 }
 function zloop(t) {
   if (!zb) return;
-  const dtMs = t - zb.lastTime;
+  const dtMs = Math.max(0, t - zb.lastTime);   // เฟรมแรกอาจมีเวลาก่อน performance.now() ตอนเริ่ม → ห้ามติดลบ
   const dt = Math.min(dtMs / 1000, 0.05);
   zb.lastTime = t;
   zRQ.frame(dtMs, zb.paused || zb.ending);
@@ -833,6 +1043,8 @@ function zombieGameOver(win) {
   showGameOver(win ? "รอดแล้ว! หมดเวลา" : "ซอมบี้ถึงตัวแล้ว!", s.score,
     `ยิงซอมบี้ ${s.kills} ตัว • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label} • ${zDurLabel()}`,
     zombieBestKey(), { mode: "zombie", clear: win });
+  // ทิ้งภาพของเกมที่จบ แล้วเตรียมชุดแรกของรอบหน้าไว้ — กด "เล่นอีกครั้ง" จะเข้าเกมได้เลย
+  zLoadArt();
 }
 
 $("zPauseBtn").addEventListener("click", () => {
@@ -854,11 +1066,12 @@ $("zQuitBtn").addEventListener("click", () => {
   sfx.click();
   if (zb) saveBest(zombieBestKey(), zb.score);
   zb = null;
+  crSheets.forEach(crDrop);
   music.stop();
   stopSpeech();
   $("zPauseOverlay").classList.remove("show");
   $("zWrongFlash").classList.remove("show");
-  switchScreen(menuEl);
+  exitToSetup("zombie");
   updateBestLine();
 });
 $("zMuteBtn").addEventListener("click", () => toggleMute());

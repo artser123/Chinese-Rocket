@@ -26,7 +26,7 @@ const ST_PLAYED_SEC = 60;          // เล่นรวม ≥ 1 นาที�
 
 const ST_SCREEN_MODE = {
   game: "meteor", quiz: "vocab", sentQuiz: "sentencequiz", sent: "sentence", fill: "fillblank",
-  zombie: "zombie", matching: "matching", bomb: "bomb", dict: "dict", speak: "speak", listen: "listen",
+  zombie: "zombie", race: "race", matching: "matching", bomb: "bomb", dict: "dict", speak: "speak", listen: "listen",
   podcast: "podcast", reader: "reader", copy: "copy", trace: "trace", vocaboverview: "vocaboverview",
   flashcards: "flashcards", flashview: "flashview", dialogue: "dialogue",
 };
@@ -214,6 +214,7 @@ const ST_BEST_RULES = [
   [/^(.*)_sent$/, "sentence", () => ""],
   [/^(.*)_fill$/, "fillblank", () => ""],
   [/^(.*)_zombie_(easy|medium|hard)_(\w+)$/, "zombie", (m) => ST_DIFF_TH[m[2]]],
+  [/^(.*)_race_(easy|medium|hard)(_inf)?$/, "race", (m) => ST_DIFF_TH[m[2]] + (m[3] ? " • ไม่จำกัดชีวิต" : "")],
   [/^(.*)_matching_(easy|medium|hard)_(\w+)_(\w+)$/, "matching", (m) => `${ST_DIFF_TH[m[2]]} • ${m[3] === "pinyin" ? "พินอิน" : "ไทย"}`],
   [/^(.*)_bomb_(easy|medium|hard)$/, "bomb", (m) => ST_DIFF_TH[m[2]]],
   [/^(.*)_speak$/, "speak", () => ""],
