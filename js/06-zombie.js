@@ -206,7 +206,7 @@ function zresize() {
   zGyCache = 0;
   zFitScale();
   zSkyLayers = {};
-  if (zb) for (const z of zb.zombies) z.bubble = makeZombieBubbleSprite(zFirst(z.word[0]));
+  if (zb) for (const z of zb.zombies) z.bubble = makeZombieBubbleSprite(zFirst(z.word[0]), !!gw && gw.target === z);
 }
 window.addEventListener("resize", () => zresize());
 window.addEventListener("orientationchange", () => setTimeout(zresize, 200));
@@ -267,7 +267,8 @@ zresize();
 
 // sprite บับเบิลคำจีนเหนือหัวซอมบี้ (ข้อความคงที่ตลอดชีวิตของตัวนี้) — pre-render ตอน spawn
 // แทน shadowBlur + fillText + strokeText ทุกเฟรม (แนวเดียวกับ makeMeteorLabelSprite)
-function makeZombieBubbleSprite(text) {
+// aim = ตัวที่กำลังเขียนคำอยู่ (โหมดเขียนคำ) → บับเบิลสีเหลืองขอบส้ม
+function makeZombieBubbleSprite(text, aim = false) {
   const u = Math.max(1, zU * 0.92), dpr = zScale;
   const fs = (text.length > 3 ? 22 : text.length > 2 ? 27 : 34) * u;
   const font = `700 ${fs}px "Noto Sans SC", sans-serif`;
@@ -293,9 +294,9 @@ function makeZombieBubbleSprite(text) {
     c2.closePath();
   };
   c2.shadowColor = "rgba(8,6,30,0.45)"; c2.shadowBlur = 6; c2.shadowOffsetY = 2;
-  c2.fillStyle = "#ffffff"; shape(); c2.fill();
+  c2.fillStyle = aim ? "#ffe873" : "#ffffff"; shape(); c2.fill();
   c2.shadowColor = "transparent"; c2.shadowBlur = 0; c2.shadowOffsetY = 0;
-  c2.lineWidth = 2.6 * u; c2.lineJoin = "round"; c2.strokeStyle = "#2a2358"; shape(); c2.stroke();
+  c2.lineWidth = (aim ? 4.6 : 2.6) * u; c2.lineJoin = "round"; c2.strokeStyle = aim ? "#ff6a1f" : "#2a2358"; shape(); c2.stroke();
   c2.font = font;
   c2.fillStyle = "#17132e"; c2.textAlign = "center"; c2.textBaseline = "middle";
   c2.fillText(text, 0, bh / 2 + 1);
@@ -336,7 +337,7 @@ function zPlaceToast() {
   t.style.top = top + "px";
 }
 
-const zombieBestKey = () => `cr_best_${catPrefix()}${currentLevel}_zombie_${difficulty}_${zDuration}`;
+const zombieBestKey = (level = currentLevel) => `cr_best_${catPrefix()}${level}_zombie_${difficulty}_${zDuration}${gwKey("zombie")}`;
 function zSpeed() {
   const d = ZDIFF[difficulty];
   return Math.min(d.base + zb.elapsed * d.ramp, d.cap) * Math.max(0.7, ZW / 800);
@@ -354,7 +355,9 @@ function startZombieGame(level) {
   lastStarter = () => startZombieGame(level);
   if (!zOrderFresh) zNewOrder();                    // ใช้แล้วใน zBegin — กดกลับจากหน้าโหลดแล้วเข้าใหม่ได้ชุดเดิมที่โหลดค้างไว้
   zArtStep();
-  crLoadGame("zombie", zLoadItems(), () => zBegin(level));
+  const items = zLoadItems();
+  if (gwOn("zombie")) { gwPrepare(level); items.push(gwLoadItem()); }
+  crLoadGame("zombie", items, () => zBegin(level));
 }
 function zBegin(level) {
   currentLevel = level;
@@ -370,6 +373,7 @@ function zBegin(level) {
     paused: false, ending: false, endTimer: 0, lastTime: performance.now(),
     weaponId: "bow", gunShown: "bow", upgradeFlash: 0, done: new Set(),
   };
+  gwStart("zombie", zWriteApi);
   switchScreen($("zombie"));
   // resize หลังจอแสดงแล้ว เพื่อให้ zGroundY อ่าน offsetTop จริงของ #zombieBar (ไม่ใช่ค่าสำรอง)
   // และ gradient พื้นหลังที่แคชไว้ตรงกับเส้นพื้นจริง
@@ -378,8 +382,7 @@ function zBegin(level) {
   $("zPauseOverlay").classList.remove("show");
   zHudCache = {};
   updateZombieHUD();
-  refreshZOptions();
-  renderZOptions();
+  if (!gw) { refreshZOptions(); renderZOptions(); }
   stopSpeech();
   music.start("zombie");
   requestAnimationFrame(zloop);
@@ -413,12 +416,14 @@ function updateZombieHUD() {
 
 function spawnZombie() {
   const alive = zAlive();
-  if (alive.length >= 4) return;
+  if (alive.length >= (gw ? GW_ON_SCREEN : 4)) return;
   // เว้นระยะไม่ให้ซอมบี้ตัวใหม่ซ้อนกับตัวที่เพิ่งออกมา
-  if (zWalking().some((z) => z.x > ZW - Math.max(90, 78 * zU))) return;
+  if (zWalking().some((z) => z.x > ZW - (gw ? 85 * zU : Math.max(90, 78 * zU)))) return;
   const usedPinyin = new Set(alive.map((z) => z.word[1]));
-  let w = pick(pool), guard = 0;
-  while (usedPinyin.has(w[1]) && guard++ < 200) w = pick(pool);
+  const next = gw && gwTake();
+  if (gw && !next) return;                          // โหมดเขียน: ข้อมูลเส้นขีดยังไม่มา
+  let w = next ? next.word : pick(pool), guard = 0;
+  while (!gw && usedPinyin.has(w[1]) && guard++ < 200) w = pick(pool);
   // ซอมบี้ประจำย่านนี้ ไม่ให้หน้าซ้ำกับตัวล่าสุด (ภาพของย่านใหม่ยังไม่มา → ใช้แบบที่มีอยู่)
   const ready = ZA ? Object.values(ZA.zombies).filter((a) => zReady(a.src)) : [];
   const cast = ZA ? zCast(zb.ring, Math.floor(zb.kills / Z_PLACE_KILLS)).map((id) => ZA.zombies[id]).filter((a) => ready.includes(a)) : [];
@@ -430,6 +435,10 @@ function spawnZombie() {
   };
   zb.lastArt = z.art;
   z.bubble = makeZombieBubbleSprite(zFirst(w[0]));
+  if (next) {                                       // เดินช้ากว่าโหมดเลือกคำ → เกิดชิดขอบจอ จะได้เห็นตัวเร็ว
+    z.x = Math.min(z.x, ZW + 24 * zU);
+    gwJoin(z, next, zb.kills);
+  }
   zb.zombies.push(z);
 }
 
@@ -450,6 +459,7 @@ function refreshZOptions() {
 }
 
 function ensureZPlayable() {
+  if (gw) return;                                   // โหมดเขียนไม่มีปุ่ม
   const active = new Set(zAlive().map((z) => z.word[1]));
   if (active.size && !zb.options.some((w) => active.has(w[1]))) {
     refreshZOptions();
@@ -475,51 +485,9 @@ function fireZOption(i) {
   for (const z of zAlive()) if (z.word[1] === w[1] && (!target || z.x < target.x)) target = z;
 
   if (target) {
-    target.hit = true;
-    zb.combo++;
-    const distBonus = Math.round(Math.max(0, (target.x - zPoliceX()) / Math.max(ZW, 1)) * 10);
-    const pts = 10 + distBonus + Math.min(zb.combo - 1, 5) * 2;
-    zb.score += pts;
-    zb.kills++;
-    zb.done.add(target.word[0]);
-    // weapon upgrade check — compare against current equipped weapon
-    const newWp = zWeapon();
-    if (newWp.id !== zb.weaponId) {
-      zb.weaponId = newWp.id;
-      zb.upgradeFlash = 1.5;
-      sfx.upgrade();
-      // ชื่อปืนใหม่ลอยเหนือหัวตำรวจ — กล่องคำแปลจะได้ยังขึ้นทุกคำ
-      const top = $("zombie").querySelector(".hud-weapon").getBoundingClientRect().bottom + 18;
-      zb.floaters.push({ x: zPoliceX(), y: Math.max(top, zGroundY() - 142 * zU), text: "ได้ " + newWp.name + "!", age: 0, life: 1.7, rise: 9, keep: true });
-    }
-    const wp = newWp;
-    zb.fireT = 0; zb.flash = wp.flash * 1.6; zb.shake = wp.shake;
-    const tip = zGunTip();
-    // burst fire for SMG/HMG
-    for (let s = 0; s < wp.burst; s++) {
-      const delay = s * (wp.burst > 3 ? 58 : 70) + (wp.style === "lob" ? 130 : 0);   // ระเบิดมือออกจากมือตอนเหวี่ยงแขนถึงหน้า
-      setTimeout(() => {
-        if (!zb || zb.ending) return;
-        zb.bullets.push({ x: tip.x, y: tip.y + rand(-3, 3) * zU, from: tip, target, wp, seed: rand(0, 100), color: wp.color, style: wp.style,
-                          hitVol: s ? 0.4 : wp.vol });   // ยิงรัว: นัดแรกดังสุด
-        if (wp.burst > 1) zb.flash = wp.flash * 1.6;
-      }, delay);
-    }
-    wp.fire();
-    // ควันปากกระบอก (ธนู ระเบิดมือ ไฟ เลเซอร์ และสายฟ้าไม่มี)
-    if (wp.smoke !== false) {
-      for (let i = 0; i < 3; i++) {
-        zAddParticle({ kit: "puff", x: tip.x + rand(0, 10) * zU, y: tip.y + rand(-5, 3) * zU, vx: rand(20, 80), vy: rand(-45, -15),
-                       life: rand(0.35, 0.6), age: 0, r: rand(0.14, 0.24) * zU, grow: 0.8, rot: rand(0, 6) });
-      }
-    }
-    zb.floaters.push({ x: target.x, y: Math.max(26, zBubblePos(target).y - 8), text: "+" + pts, age: 0, life: 0.9 });
-    showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`, "ztoast", 3000);
-    speakWordHit(w);
+    zShoot(target, w);
     zoptBtns[i].classList.add("flash-right");
     setTimeout(() => zoptBtns[i].classList.remove("flash-right"), 250);
-    updateZombieHUD();
-    zPlaceToast();       // หลังอัปเดต HUD เพราะกล่องคะแนนกว้างขึ้นตามชื่ออาวุธ
     refreshZOptions();
     renderZOptions();
   } else {
@@ -537,6 +505,62 @@ function fireZOption(i) {
     updateZombieHUD();
   }
 }
+
+// ตอบถูก (w = คำที่ผู้เล่นเลือกหรือเขียน): ยิงซอมบี้ target
+function zShoot(target, w) {
+  target.hit = true;
+  zb.combo++;
+  const distBonus = Math.round(Math.max(0, (target.x - zPoliceX()) / Math.max(ZW, 1)) * 10);
+  const pts = 10 + distBonus + Math.min(zb.combo - 1, 5) * 2;
+  zb.score += pts;
+  zb.kills++;
+  zb.done.add(target.word[0]);
+  // weapon upgrade check — compare against current equipped weapon
+  const newWp = zWeapon();
+  if (newWp.id !== zb.weaponId) {
+    zb.weaponId = newWp.id;
+    zb.upgradeFlash = 1.5;
+    sfx.upgrade();
+    // ชื่อปืนใหม่ลอยเหนือหัวตำรวจ — กล่องคำแปลจะได้ยังขึ้นทุกคำ
+    const top = $("zombie").querySelector(".hud-weapon").getBoundingClientRect().bottom + 18;
+    zb.floaters.push({ x: zPoliceX(), y: Math.max(top, zGroundY() - 142 * zU), text: "ได้ " + newWp.name + "!", age: 0, life: 1.7, rise: 9, keep: true });
+  }
+  const wp = newWp;
+  zb.fireT = 0; zb.flash = wp.flash * 1.6; zb.shake = wp.shake;
+  const tip = zGunTip();
+  // burst fire for SMG/HMG
+  for (let s = 0; s < wp.burst; s++) {
+    const delay = s * (wp.burst > 3 ? 58 : 70) + (wp.style === "lob" ? 130 : 0);   // ระเบิดมือออกจากมือตอนเหวี่ยงแขนถึงหน้า
+    setTimeout(() => {
+      if (!zb || zb.ending) return;
+      zb.bullets.push({ x: tip.x, y: tip.y + rand(-3, 3) * zU, from: tip, target, wp, seed: rand(0, 100), color: wp.color, style: wp.style,
+                        hitVol: s ? 0.4 : wp.vol });   // ยิงรัว: นัดแรกดังสุด
+      if (wp.burst > 1) zb.flash = wp.flash * 1.6;
+    }, delay);
+  }
+  wp.fire();
+  // ควันปากกระบอก (ธนู ระเบิดมือ ไฟ เลเซอร์ และสายฟ้าไม่มี)
+  if (wp.smoke !== false) {
+    for (let i = 0; i < 3; i++) {
+      zAddParticle({ kit: "puff", x: tip.x + rand(0, 10) * zU, y: tip.y + rand(-5, 3) * zU, vx: rand(20, 80), vy: rand(-45, -15),
+                     life: rand(0.35, 0.6), age: 0, r: rand(0.14, 0.24) * zU, grow: 0.8, rot: rand(0, 6) });
+    }
+  }
+  zb.floaters.push({ x: target.x, y: Math.max(26, zBubblePos(target).y - 8), text: "+" + pts, age: 0, life: 0.9 });
+  showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`, "ztoast", 3000);
+  speakWordHit(w);
+  updateZombieHUD();
+  zPlaceToast();       // หลังอัปเดต HUD เพราะกล่องคะแนนกว้างขึ้นตามชื่ออาวุธ
+}
+// โหมดเขียนคำ (js/23-gamewrite.js): รายการเรียงตามลำดับเกิด = ลำดับที่จะถึงรถ
+const zWriteApi = {
+  bar: $("zombieBar"),
+  list: () => (zb ? zAlive() : []),
+  dist: (z) => z.x - zHitX(),
+  enter: (z) => (z.x > ZW - 46 * zU ? 85 * zU : 0),
+  fire: (z) => zShoot(z, z.word),
+  mark: (z, on) => { z.bubble = makeZombieBubbleSprite(zFirst(z.word[0]), on); },
+};
 zoptBtns.forEach((btn, i) => btn.addEventListener("pointerdown", (e) => { e.preventDefault(); fireZOption(i); }));
 
 // คำจีนอยู่ในบับเบิ้ลที่วาดบน canvas เหนือหัวซอมบี้ — hit-test เฉพาะพื้นที่บับเบิ้ล
@@ -631,10 +655,11 @@ function zUpdate(dt) {
   zb.spawnTimer += dt;
   if (zb.spawnTimer >= zb.nextSpawn) {
     zb.spawnTimer = 0;
-    zb.nextSpawn = zSpawnInterval();
+    zb.nextSpawn = gw ? GW_SPAWN : zSpawnInterval();
     spawnZombie();
     ensureZPlayable();
   }
+  if (gw) gwTick(dt);
 
   if ((zb.artT -= dt) <= 0) { zb.artT = 0.4; zArtStep(); }   // เป็นจังหวะ ไม่ใช่ทุกเฟรม (เน็ตหลุด = ขอใหม่ไม่ถี่เกินไป)
   // ครบทุก Z_PLACE_KILLS ตัวเข้าย่านใหม่ (รอภาพโหลดเสร็จก่อน)
@@ -653,6 +678,7 @@ function zUpdate(dt) {
     if (z.hit) z.x = Math.max(z.x, hitX);          // ตอบถูกแล้ว: เดินต่อจนกระสุนถึงตัว แต่ไม่ทำให้แพ้
     else if (z.x <= hitX) {
       zb.ending = true; zb.endTimer = Z_LOSE; zb.shake = 0.5; zb.fireT = -1;
+      if (gw) gwAim(null);
       sfx.damage();
       const wf = $("zWrongFlash");
       wf.classList.remove("hide"); wf.classList.add("show");
@@ -1035,13 +1061,14 @@ function zloop(t) {
 
 function zombieGameOver(win) {
   const s = zb;
+  gwStop();
   zb = null;
   music.stop();
   stopSpeech();
   $("zWrongFlash").classList.remove("show");
   if (win) sfx.hit(); else sfx.over();
   showGameOver(win ? "รอดแล้ว! หมดเวลา" : "ซอมบี้ถึงตัวแล้ว!", s.score,
-    `ยิงซอมบี้ ${s.kills} ตัว • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label} • ${zDurLabel()}`,
+    `ยิงซอมบี้ ${s.kills} ตัว • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label} • ${zDurLabel()}${gwOn("zombie") ? " • เขียนคำ" : ""}`,
     zombieBestKey(), { mode: "zombie", clear: win });
   // ทิ้งภาพของเกมที่จบ แล้วเตรียมชุดแรกของรอบหน้าไว้ — กด "เล่นอีกครั้ง" จะเข้าเกมได้เลย
   zLoadArt();
@@ -1065,6 +1092,7 @@ $("zResumeBtn").addEventListener("click", () => {
 $("zQuitBtn").addEventListener("click", () => {
   sfx.click();
   if (zb) saveBest(zombieBestKey(), zb.score);
+  gwStop();
   zb = null;
   crSheets.forEach(crDrop);
   music.stop();

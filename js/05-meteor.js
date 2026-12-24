@@ -81,9 +81,9 @@ function meteorLoadItems() {
 }
 
 // อุกกาบาตตกทีละก้อน: ก้อนใหม่เกิดได้เมื่อก้อนบนสุดตกลงมาไกลพอ (ไม่เกิดซ้อน/ติดกัน)
-const meteorGap = () => Math.max(150, groundY() * 0.3);
+const meteorGap = () => Math.max(150, groundY() * (gw ? 0.2 : 0.3));
 function meteorSpawnClear() {
-  if (meteors.length >= maxOnScreen()) return false;
+  if (meteors.length >= (gw ? GW_ON_SCREEN : maxOnScreen())) return false;
   let top = Infinity;
   for (const m of meteors) top = Math.min(top, m.y - m.r);
   return top >= meteorGap();
@@ -91,7 +91,9 @@ function meteorSpawnClear() {
 
 function spawnMeteor() {
   if (!meteorSpawnClear()) return false;
-  const w = pick(pool);
+  const next = gw && gwTake();
+  if (gw && !next) return false;                   // โหมดเขียน: ข้อมูลเส้นขีดยังไม่มา
+  const w = next ? next.word : pick(pool);
   ctx.font = `700 16px sans-serif`;
   const tw = Math.max(ctx.measureText(w[1]).width, 28);
   const r = Math.max(26, tw / 2 + 12);
@@ -106,14 +108,16 @@ function spawnMeteor() {
   const edge = Math.min(W / 2, Math.max(vr, label.w / 2) + 6);
   let x = rand(edge, W - edge);
   for (let k = 0; k < 6 && last && Math.abs(x - last.x) < Math.min(W * 0.25, 140); k++) x = rand(edge, W - edge);
-  meteors.push({
+  const m = {
     word: w, type, x, y: -r - 20, r, vr, speed, label,
     seed: Math.floor(Math.random() * 1e9),
     face: Math.random() < 0.6 ? 0 : 1,             // 0 = หน้าบึ้ง, 1 = หน้าแลบลิ้น (2 = ตกใจ ตอนโดนเล็ง)
     flip: Math.random() < 0.5,
     wobble: rand(0, 6.28),
     ember: rand(0, 0.08),
-  });
+  };
+  if (next) gwJoin(m, next, destroyed);
+  meteors.push(m);
   return true;
 }
 
@@ -190,6 +194,7 @@ function refreshOptions() {
 }
 
 function ensurePlayable() {
+  if (gw) return;                                  // โหมดเขียนไม่มีปุ่ม
   // if no button matches any meteor anymore, regenerate
   const activePinyin = new Set(meteors.map((m) => m.word[1]));
   if (!options.some((w) => activePinyin.has(w[1]))) {
@@ -220,36 +225,9 @@ function fireOption(i) {
   });
 
   if (target >= 0) {
-    const m = meteors[target];
-    meteors.splice(target, 1);
-    combo++;
-    const heightBonus = Math.round(Math.max(0, (groundY() - m.y) / groundY()) * 10);
-    const pts = 10 + heightBonus + Math.min(combo - 1, 5) * 2;
-    score += pts;
-    stopSpeech();                                   // ตัดคำก่อนหน้า คำใหม่จะอ่านหลังระเบิด (mSayWord)
-    clearTimeout(mSayT);
-    sfx.rocket();
-    // จุดควบคุมสุ่ม → เส้นทางโค้ง Bézier (ไม่ใช่แนวตรง) แต่ยังพุ่งเข้าเป้าหมายเดิม
-    const x1 = baseX(), y1 = mGroundLine() - 60 * mU;
-    const dx = m.x - x1, dy = m.y - y1;
-    const dist = Math.hypot(dx, dy) || 1;
-    const off = Math.min(rand(0.25, 0.55) * dist, 200) * (Math.random() < 0.5 ? -1 : 1);
-    missiles.push({
-      x1, y1, x2: m.x, y2: m.y,
-      cx: (x1 + m.x) / 2 + (-dy / dist) * off,
-      cy: (y1 + m.y) / 2 + (dx / dist) * off - rand(10, 60),
-      t: 0, trail: [], type: m.type, m, word: w,
-    });
-    mRise = 0;                                      // ฐานว่าง → ลำใหม่ค่อย ๆ โผล่
-    mPandaDo("fire");
-    mFireball(baseX(), mGroundLine() - 6 * mU, 15 * mU, 4);
-    floaters.push({ x: m.x, y: m.y - m.vr, text: "+" + pts, age: 0, life: 0.9, color: "#ffd76a" });
-    showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`);
+    meteorShoot(meteors[target], w);
     optBtns[i].classList.add("flash-right");
     setTimeout(() => optBtns[i].classList.remove("flash-right"), 250);
-    destroyed++;
-    metDone.add(m.word[0]);
-    updateHUD();
     refreshOptions();
     renderOptions();
   } else {
@@ -265,6 +243,45 @@ function fireOption(i) {
     updateHUD();
   }
 }
+
+// ตอบถูก (w = คำที่ผู้เล่นเลือกหรือเขียน): ปล่อยจรวดไปหาลูก m
+function meteorShoot(m, w) {
+  meteors.splice(meteors.indexOf(m), 1);
+  combo++;
+  const heightBonus = Math.round(Math.max(0, (groundY() - m.y) / groundY()) * 10);
+  const pts = 10 + heightBonus + Math.min(combo - 1, 5) * 2;
+  score += pts;
+  stopSpeech();                                   // ตัดคำก่อนหน้า คำใหม่จะอ่านหลังระเบิด (mSayWord)
+  clearTimeout(mSayT);
+  sfx.rocket();
+  // จุดควบคุมสุ่ม → เส้นทางโค้ง Bézier (ไม่ใช่แนวตรง) แต่ยังพุ่งเข้าเป้าหมายเดิม
+  const x1 = baseX(), y1 = mGroundLine() - 60 * mU;
+  const dx = m.x - x1, dy = m.y - y1;
+  const dist = Math.hypot(dx, dy) || 1;
+  const off = Math.min(rand(0.25, 0.55) * dist, 200) * (Math.random() < 0.5 ? -1 : 1);
+  missiles.push({
+    x1, y1, x2: m.x, y2: m.y,
+    cx: (x1 + m.x) / 2 + (-dy / dist) * off,
+    cy: (y1 + m.y) / 2 + (dx / dist) * off - rand(10, 60),
+    t: 0, trail: [], type: m.type, m, word: w,
+  });
+  mRise = 0;                                      // ฐานว่าง → ลำใหม่ค่อย ๆ โผล่
+  mPandaDo("fire");
+  mFireball(baseX(), mGroundLine() - 6 * mU, 15 * mU, 4);
+  floaters.push({ x: m.x, y: m.y - m.vr, text: "+" + pts, age: 0, life: 0.9, color: "#ffd76a" });
+  showToast(`<span class="toast-zh">${w[0]}</span> <span class="toast-py">${w[1]}</span> <span class="toast-eq">=</span> <span class="toast-th">${w[2]}</span>`);
+  destroyed++;
+  metDone.add(m.word[0]);
+  updateHUD();
+}
+// โหมดเขียนคำ (js/23-gamewrite.js): รายการเรียงตามลำดับเกิด = ลำดับที่จะถึงพื้น
+const mWriteApi = {
+  bar: rocketBar,
+  list: () => meteors.slice(),
+  dist: (m) => groundY() - m.y - m.r * 0.4,
+  enter: (m) => (m.y < m.vr * 1.3 ? 130 * mR : 0),
+  fire: (m) => meteorShoot(m, m.word),
+};
 
 optBtns.forEach((btn, i) => {
   btn.addEventListener("pointerdown", (e) => { e.preventDefault(); fireOption(i); });
@@ -647,6 +664,29 @@ function drawMeteor(m, scared) {
   ctx.drawImage(m.label.cv, m.x - m.label.w / 2, m.y + r * 0.40 - m.label.h / 2, m.label.w, m.label.h);
 }
 
+// วงเล็งรอบลูกที่กำลังเขียนคำอยู่ (โหมดเขียนคำ): อบครั้งเดียว ต่อเฟรมแค่หมุนภาพ
+let mAimSprite = null;
+function drawAim(m) {
+  if (!mAimSprite) {
+    const L = makeLayer(160, 160, 1.5), c = L.c;
+    c.translate(80, 80); c.lineCap = "round";
+    for (const [w, col] of [[11, "rgba(20,14,46,.75)"], [6, "#ffe14d"]]) {
+      c.lineWidth = w; c.strokeStyle = col; c.fillStyle = col;
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4;
+        c.beginPath(); c.arc(0, 0, 66, a - 0.42, a + 0.42); c.stroke();
+        c.beginPath(); c.moveTo(Math.cos(a) * 58, Math.sin(a) * 58); c.lineTo(Math.cos(a) * 72, Math.sin(a) * 72); c.stroke();
+      }
+    }
+    mAimSprite = L.cv;
+  }
+  const d = m.vr * (3 + 0.12 * Math.sin(mClock * 5));
+  ctx.save();
+  ctx.translate(m.x, m.y); ctx.rotate(mClock * 0.5);
+  ctx.drawImage(mAimSprite, -d / 2, -d / 2, d, d);
+  ctx.restore();
+}
+
 // จรวดที่ยิงออกไป = ลำเดียวกับบนฐาน: ออกจากฐานตรง ๆ แล้วโค้งเข้าหาเป้า ตัวเล็กลงเล็กน้อย
 function drawMissiles(dt) {
   for (let i = missiles.length - 1; i >= 0; i--) {
@@ -820,12 +860,13 @@ function loop(t) {
     mClock += dt;
     if (mEndT > 0 && (mEndT -= dt) <= 0) { endGame(); return; }
     if (mEndT <= 0) spawnTimer += dt;
-    const interval = spawnInterval();
+    const interval = gw ? GW_SPAWN : spawnInterval();
     // ครบเวลาแล้วแต่ก้อนก่อนหน้ายังอยู่ใกล้ขอบบน → รอ (ไม่รีเซ็ตเวลา) จนมีระยะห่างพอ
     if (mEndT <= 0 && spawnTimer >= interval && spawnMeteor()) {
       spawnTimer = 0;
       ensurePlayable();
     }
+    if (gw) gwTick(dt, mEndT > 0);
 
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
@@ -849,6 +890,7 @@ function loop(t) {
   drawBase(paused ? 0 : dt);
   drawGroundWarnings();
   for (const m of meteors) drawMeteor(m);
+  if (gw && gw.target) drawAim(gw.target);
   drawMissiles(paused ? 0 : dt);
   drawPuffs(paused ? 0 : dt);
   drawDebris(paused ? 0 : dt);

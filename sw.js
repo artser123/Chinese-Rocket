@@ -1,7 +1,7 @@
 /* Chinese Rocket service worker — PWA offline support
    Strategy: precache the app shell, stale-while-revalidate for everything
    else cacheable (audio clips, whisper model, CDN libs, fonts). */
-const CACHE = "cr-v202";
+const CACHE = "cr-v204";
 
 const CORE = [
   "./",
@@ -146,6 +146,7 @@ const CORE = [
   "./js/20-dialogue.js",
   "./js/21-race3d.js",
   "./js/22-race.js",
+  "./js/23-gamewrite.js",
   "./icons/modes/race.webp",
   "./icons/race/sedan.webp",
   "./icons/race/pickup.webp",

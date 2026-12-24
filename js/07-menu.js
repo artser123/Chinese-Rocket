@@ -398,6 +398,7 @@ function pencilAllowed() {
   if (cpWriteMode === "on" && cp && !$("cpWrite").hidden) return true;
   if (cpWriteMode === "free" && cp && !$("cpFree").hidden) return true;
   if (tc && tc.phase === "write") return true;
+  if (gw && gw.target) return true;
   return false;
 }
 const pencilSound = {
@@ -1253,12 +1254,12 @@ const bestKey = () => gameMode === "bomb"
     : gameMode === "fillblank"
       ? `cr_best_${catPrefix()}${selectedLevel}_fill`
       : gameMode === "zombie"
-      ? `cr_best_${catPrefix()}${selectedLevel}_zombie_${difficulty}_${zDuration}`
+      ? zombieBestKey(selectedLevel)
       : gameMode === "speak"
         ? `cr_best_${catPrefix()}${selectedLevel}_speak`
         : gameMode === "trace"
           ? `cr_best_${catPrefix()}${selectedLevel}_trace`
-          : `cr_best_${catPrefix()}${selectedLevel}_${difficulty}`;
+          : meteorBestKey(selectedLevel);
 
 const startLabel = () => {
   if (gameMode === "flashview") return `🎞️ เริ่มดูการ์ด ${fcSelLabel()} (${fcPoolSize()} ใบ, ห่าง ${fvGap} วิ)`;
@@ -1270,13 +1271,13 @@ const startLabel = () => {
   if (gameMode === "sentence") return `🚀 เริ่ม ${lvl} (เกมเรียงประโยค, Endless)`;
   if (gameMode === "sentencequiz") return `💬 เริ่ม ${lvl} (${sentQuizDirection === "zh" ? "จีน → ไทย" : "ไทย → จีน"}, ${sentQuizShowPinyin ? "มีพินอิน" : "ไม่มีพินอิน"}, ${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "fillblank") return `🚀 เริ่ม ${lvl} (เกมเติมคำในประโยค, ${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
-  if (gameMode === "zombie") return `🔫 เริ่ม ${lvl} (${DIFF[difficulty].label}, ${zDurLabel()})`;
+  if (gameMode === "zombie") return `🔫 เริ่ม ${lvl} (${gwOn("zombie") ? "เขียนคำ, " : ""}${DIFF[difficulty].label}, ${zDurLabel()})`;
   if (gameMode === "race") return `🏁 เริ่ม ${lvl} (${RACE_CARS[raceCar].name}, ${DIFF[difficulty].label}, ${RACE_Q[raceQType].name}, ${raceLives ? `${RACE_CARS[raceCar].hearts} ชีวิต` : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "speak") return `🎤 เริ่มฝึกพูด ${lvl} (${quizLivesOn ? "3 ชีวิต" : "ไม่จำกัดชีวิต"})`;
   if (gameMode === "listen") return `🎧 เริ่มฝึกฟัง ${lvl} (${lisType === "sent" ? "ประโยค" : "คำศัพท์"}, ห่าง ${lisGap} วิ)`;
   if (gameMode === "copy") return `✍️ เริ่มฝึกเขียนประโยค ${lvl}`;
   if (gameMode === "trace") return `✍️ เริ่มคัดลายมือ ${lvl} (${tcSlots} ช่อง ไม่ซ้ำจนครบกอง)`;
-  return `🚀 เริ่มเกม ${lvl} (${DIFF[difficulty].label})`;
+  return `🚀 เริ่มเกม ${lvl} (${gwOn(gameMode) ? "เขียนคำ, " : ""}${DIFF[difficulty].label})`;
 };
 
 function updateStartBtn() {

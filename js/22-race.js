@@ -7,7 +7,7 @@
    - ตัววาด 3D: js/21-race3d.js, โมเดล: models/race/*.bin (ปั้นด้วย Blender, tools/race/)
    - ระยะทางในเกม (s) เป็นเมตรตามแนวถนนตรง; โค้ง/เนินเกิดตอนวาดเท่านั้น (raceBend)
    - ผ่านด่าน = ตอบถูกครบ RACE_STAGE ข้อ → พักโจทย์ รถเร่งไนโตรไปลอดซุ้มประตู ข้างหลังซุ้มเป็นฉากใหม่ + ได้หัวใจคืน 1 ดวง */
-const RACE_LANE = 3.4, RACE_PIECE = 60, RACE_STAGE = 5, RACE_AHEAD = 5;
+const RACE_LANE = 3.4, RACE_PIECE = 60, RACE_STAGE = 5, RACE_AHEAD = 5, RACE_SAME = 2;
 const RACE_FILE = (id) => `models/race/${id}.bin`;
 const RACE_PLACES = { country: "ชนบทกุ้ยหลิน", coast: "ถนนชายทะเล", city: "เมืองนีออน", desert: "หุบเขาทะเลทราย", snow: "ภูเขาหิมะ" };
 // steer = ความไวเปลี่ยนเลน, hearts = หัวใจเต็ม, every = ตอบถูกติดกันกี่ข้อไนโตรจึงพุ่ง, mult = คะแนนข้อนั้นคูณเท่าไร
@@ -94,8 +94,13 @@ function raceAsk() {
   const read = Math.max(d.read1, d.read0 - race.asked * 0.05) + (race.asked ? 0 : 1.6);
   const gate = race.s + Math.min(255, race.cruise * read + Math.max(0, race.v - race.cruise) / 1.8);     // ยังผ่อนจากไนโตรอยู่ = ประตูไกลขึ้น เวลาอ่านเท่าเดิม
   race.asked++;
-  race.q = { w, type, opts: raceOptions(w, d.alike), s0: race.s, gate, state: "ask" };
-  race.q.ok = race.q.opts.findIndex((o) => o === w);
+  const opts = raceOptions(w, d.alike);
+  let ok = opts.indexOf(w);
+  // คำตอบที่ถูกอยู่เลนเดิมติดกันได้ไม่เกิน RACE_SAME ข้อ ข้อถัดไปย้ายไปหนึ่งในสองเลนที่เหลือ
+  if (race.okRun >= RACE_SAME && ok === race.okLane) { const to = (ok + pick([1, 2])) % 3; [opts[ok], opts[to]] = [opts[to], opts[ok]]; ok = to; }
+  race.okRun = ok === race.okLane ? race.okRun + 1 : 1;
+  race.okLane = ok;
+  race.q = { w, type, opts, ok, s0: race.s, gate, state: "ask" };
   raceDrawBoards();
   raceShowQuestion();
   if (type === "listen") raceHear();
@@ -155,7 +160,7 @@ function raceBegin(level) {
   if (pool.length < 3) pool = getVocabPool("1");
   raceOrderFresh = false;
   race = {
-    pool, deck: shuffle([...pool]), pos: 0, again: [], asked: 0, done: new Set(), wrong: new Map(),
+    pool, deck: shuffle([...pool]), pos: 0, again: [], asked: 0, okLane: -1, okRun: 0, done: new Set(), wrong: new Map(),
     nextType: raceQType === "mix" ? pick(["zh", "th", "py"]) : raceQType,
     score: 0, combo: 0, maxCombo: 0, right: 0, lives: raceLives, hearts: raceLives ? RACE_CARS[raceCar].hearts : null, passed: 0,
     s: 0, v: 0, cruise: RACE_DIFF[difficulty].v0, x: 0, xv: 0, lane: 1, yaw: 0, roll: 0, pitch: 0, wheel: 0,

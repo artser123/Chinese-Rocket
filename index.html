@@ -296,6 +296,14 @@
       </div>
     </div>
 
+    <div class="setup-row" id="gwRow" style="display:none">
+      <span class="setup-label">วิธียิง</span>
+      <div class="level-select">
+        <button class="rq-btn" type="button" data-gw="pick">👆 เลือกคำ</button>
+        <button class="rq-btn" type="button" data-gw="write">✍️ เขียนคำ</button>
+      </div>
+    </div>
+
     <div class="setup-row" id="cpWriteRow" style="display:none">
       <span class="setup-label">รูปแบบการเขียน</span>
       <div class="level-select" id="cpWriteSelect">
@@ -457,6 +465,16 @@
     <button class="rocket-opt"></button>
     <button class="rocket-opt"></button>
     <button class="rocket-opt"></button>
+    <!-- โหมดเขียนคำ: แทนปุ่มทั้ง 4 (js/23-gamewrite.js ย้ายไปอยู่ใน #zombieBar ตอนเล่นเกมซอมบี้) -->
+    <div id="gwPanel" hidden>
+      <div class="gw-info">
+        <div id="gwChars" lang="zh"></div>
+        <div id="gwPy" lang="zh-Latn"></div>
+        <div id="gwTh" lang="th"></div>
+        <div id="gwStatus" role="status"></div>
+      </div>
+      <div id="gwBox" class="dict-stroke-writer"></div>
+    </div>
   </div>
 
   <div id="pauseOverlay">
@@ -1611,6 +1629,7 @@
 <script src="js/20-dialogue.js"></script>
 <script src="js/21-race3d.js"></script>
 <script src="js/22-race.js"></script>
+<script src="js/23-gamewrite.js"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));

@@ -57,6 +57,11 @@ let lisType = "word";       // 'word' | 'sent' — ฟังเป็นคำ�
 let lisGap = 1.2;           // วินาที — ช่วงห่างก่อนเปลี่ยนคำ/ประโยคถัดไป
 let zDuration = 120;        // เวลาเล่นเกมยิงซอมบี้ (วินาที), 0 = ไม่จำกัดเวลา
 const zDurLabel = () => zDuration ? `${zDuration} วิ` : "ไม่จำกัดเวลา";
+// เกมยิงอุกกาบาต/ซอมบี้: "pick" = เลือกคำจากปุ่ม, "write" = เขียนคำในกรอบ (js/23-gamewrite.js). gw = สถานะระหว่างเล่นโหมดเขียน
+let gw = null;
+const gwMode = Object.fromEntries(["meteor", "zombie"].map((m) => [m, localStorage.getItem("cr_fire_" + m) === "write" ? "write" : "pick"]));
+const gwOn = (mode) => gwMode[mode] === "write";
+const gwKey = (mode) => (gwOn(mode) ? "_write" : "");      // ต่อท้ายคีย์สถิติ — คะแนนสองแบบไม่ปนกัน
 let lastStarter = null;
 let metDone = new Set();    // meteor: คำที่ยิงโดนสำเร็จในเซสชันนี้ (สำหรับแถบ % ความก้าวหน้า)
 const SENT_OK = typeof SENTENCES !== "undefined";

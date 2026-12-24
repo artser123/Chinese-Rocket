@@ -15,8 +15,9 @@ function cpSyncSetupUI() {
   $("cpWriteRow").style.display = isCopy ? "" : "none";
   $("cpPenRow").style.display = isCopy && cpWriteMode === "free" ? "" : "none";
   // โหมดเขียนในเกม + เขียนแบบอิสระ ใช้แถว "เส้นนำการเขียน" ร่วมกัน (อิสระ = ตัวจางในช่อง ให้ลอก)
-  $("cpOutlineRow").style.display = isCopy && cpWriteMode !== "off" ? "" : "none";
-  if (!isCopy) return;
+  // โหมดเขียนคำของเกมยิงอุกกาบาต/ซอมบี้ก็ใช้แถวนี้ (js/23-gamewrite.js)
+  $("cpOutlineRow").style.display = (isCopy && cpWriteMode !== "off") || gwOn(gameMode) ? "" : "none";
+  if (!isCopy && !gwOn(gameMode)) return;
   document.querySelectorAll("#cpWriteSelect .cpw-btn").forEach((b) => b.classList.toggle("selected", b.dataset.write === cpWriteMode));
   document.querySelectorAll("#cpPenSelect .cpw-btn").forEach((b) => b.classList.toggle("selected", b.dataset.penOnly === (cpPenOnly ? "on" : "off")));
   document.querySelectorAll("#cpOutlineSelect .cpo-btn").forEach((b) => b.classList.toggle("selected", b.dataset.outline === (cpOutline ? "on" : "off")));

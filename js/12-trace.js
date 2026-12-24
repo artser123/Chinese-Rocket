@@ -480,7 +480,7 @@ $("cards").addEventListener("click", (e) => {
   $("spkStrictRow").style.display = gameMode === "speak" ? "" : "none";
   $("lisTypeRow").style.display = gameMode === "listen" ? "" : "none";
   $("lisSpeedRow").style.display = gameMode === "listen" ? "" : "none";
-  cpSyncSetupUI();
+  gwSyncSetup();                   // + cpSyncSetupUI()
   tcSyncSetupUI();
   raceSyncSetup();
   // เกมทาย/ดูแฟลชการ์ด: ซ่อนแถวเลือกระดับ HSK แล้วโชว์หมวดการ์ดแทน (ใช้การเลือกหมวดชุดเดียวกัน)
@@ -726,7 +726,8 @@ $("resumeBtn").addEventListener("click", () => {
 });
 $("quitBtn").addEventListener("click", () => {
   sfx.click();
-  saveBest(`cr_best_${catPrefix()}${currentLevel}_${difficulty}`, score);
+  saveBest(meteorBestKey(), score);
+  gwStop();
   running = false;
   paused = false;
   music.stop();

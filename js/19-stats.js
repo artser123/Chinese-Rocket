@@ -213,13 +213,13 @@ const ST_BEST_RULES = [
   [/^(.*)_sentencequiz_(zh|th)$/, "sentencequiz", (m) => m[2] === "zh" ? "จีน → ไทย" : "ไทย → จีน"],
   [/^(.*)_sent$/, "sentence", () => ""],
   [/^(.*)_fill$/, "fillblank", () => ""],
-  [/^(.*)_zombie_(easy|medium|hard)_(\w+)$/, "zombie", (m) => ST_DIFF_TH[m[2]]],
+  [/^(.*)_zombie_(easy|medium|hard)_(\d+)(_write)?$/, "zombie", (m) => ST_DIFF_TH[m[2]] + (m[4] ? " • เขียนคำ" : "")],
   [/^(.*)_race_(easy|medium|hard)(_inf)?$/, "race", (m) => ST_DIFF_TH[m[2]] + (m[3] ? " • ไม่จำกัดชีวิต" : "")],
   [/^(.*)_matching_(easy|medium|hard)_(\w+)_(\w+)$/, "matching", (m) => `${ST_DIFF_TH[m[2]]} • ${m[3] === "pinyin" ? "พินอิน" : "ไทย"}`],
   [/^(.*)_bomb_(easy|medium|hard)$/, "bomb", (m) => ST_DIFF_TH[m[2]]],
   [/^(.*)_speak$/, "speak", () => ""],
   [/^(.*)_trace$/, "trace", () => ""],
-  [/^(.*)_(easy|medium|hard)$/, "meteor", (m) => ST_DIFF_TH[m[2]]],
+  [/^(.*)_(easy|medium|hard)(_write)?$/, "meteor", (m) => ST_DIFF_TH[m[2]] + (m[3] ? " • เขียนคำ" : "")],
 ];
 
 function stLevelLabel(raw) {

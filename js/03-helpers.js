@@ -273,11 +273,12 @@ function crDrop(src) {
      draw(c, n) = วาดของชิ้นนั้นลงช่องตัวอย่าง n × n (ผู้เล่นเห็นของขึ้นทีละชิ้น + เครื่องได้อัปโหลดภาพเข้า GPU ไว้ก่อน)
      bins = ไฟล์โมเดล 3D ที่ชิ้นนี้ใช้ (แตกไฟล์ผ่าน = ใช้ได้)
      fx = ชนิดเสียงที่ต้องสร้างไว้ก่อน (แทน srcs/draw) — เสียงพังไม่กันไม่ให้เล่น
+     job = งานอื่นที่ต้องเสร็จก่อน { ok, busy, run() } + icon (แทน srcs/draw) เช่นข้อมูลเส้นขีดของโหมดเขียนคำ
    เช็กแต่ละภาพ: โหลดเสร็จ → ขนาดคลุมทุกเฟรม → วาดแล้วมีพิกเซลขึ้นจริง; ไม่ผ่าน = ทิ้งแล้วโหลดใหม่เองสูงสุด LOAD_TRIES ครั้ง */
 const LOAD_TRIES = 3, LOAD_TICK = 35, LOAD_MIN_MS = 900, LOAD_SLOW_MS = 12000, LOAD_PX = 132;
 let crLoad = null;
 const crLoadFiles = (it) => (it.srcs || []).map((s) => s[0]).concat(it.bins || []);
-const crLoadHas = (it) => (it.fx ? !fxLeft(it.fx) : crLoadFiles(it).every((s) => crImgs[s] && crImgs[s].ok));
+const crLoadHas = (it) => (it.fx ? !fxLeft(it.fx) : it.job ? it.job.ok : crLoadFiles(it).every((s) => crImgs[s] && crImgs[s].ok));
 // ขนาดชีตที่คลุมทุกเฟรม [x, y, w, h, …]
 const crSheetSize = (frames) => frames.reduce((m, f) => [Math.max(m[0], f[0] + f[2]), Math.max(m[1], f[1] + f[3])], [0, 0]);
 // วาดภาพ (หรือเฟรม f = [x, y, w, h]) ให้พอดีช่อง, cover = เต็มช่องแล้วตัดส่วนเกิน
@@ -301,7 +302,7 @@ function crLoadGame(mode, items, start) {
     it.el.className = "load-tile";
     it.el.setAttribute("role", "img");
     it.el.title = it.name;
-    if (it.fx) it.el.append(crIcon("sound"));
+    if (it.fx || it.job) it.el.append(crIcon(it.icon || "sound"));
     else {
       it.cv = document.createElement("canvas");
       it.cv.width = it.cv.height = LOAD_PX;
@@ -362,10 +363,17 @@ function crLoadTick() {
     pending++;
     if (now >= t.at) { t.n++; t.at = now + 700 * t.n; crImg(src); }
   }
+  for (const it of L.items) if (it.job && !it.ok) {
+    if (it.job.ok) { it.ok = true; continue; }
+    const t = L.tries[it.name] || (L.tries[it.name] = { n: 0, at: 0 });
+    if (!it.job.busy && t.n >= LOAD_TRIES) continue;
+    pending++;
+    if (!it.job.busy && now >= t.at) { t.n++; t.at = now + 700 * t.n; it.job.run(); }
+  }
   // 2) เช็กรอบละ 1–2 ชิ้น ไม่ให้จอค้าง
   let it = null;
   for (let n = 0; n < 2 && performance.now() - now < 14; n++) {
-    const next = L.items.find((i) => !i.fx && !i.ok && crLoadHas(i));
+    const next = L.items.find((i) => !i.fx && !i.job && !i.ok && crLoadHas(i));
     if (!next) break;
     it = next;
     const bad = crLoadCheck(it);
@@ -492,10 +500,13 @@ function spawnInterval() {
 const maxOnScreen = () => Math.min(3 + Math.floor(destroyed / 12), 6);
 
 /* ================= Game flow ================= */
+const meteorBestKey = (level = currentLevel) => `cr_best_${catPrefix()}${level}_${difficulty}${gwKey("meteor")}`;
 function startGame(level) {
   currentLevel = level;                             // meteorLoadItems เลือกดาวตามระดับ
   lastStarter = () => startGame(level);
-  crLoadGame("meteor", meteorLoadItems(), () => meteorBegin(level));
+  const items = meteorLoadItems();
+  if (gwOn("meteor")) { gwPrepare(level); items.push(gwLoadItem()); }
+  crLoadGame("meteor", items, () => meteorBegin(level));
 }
 function meteorBegin(level) {
   currentLevel = level;
@@ -508,8 +519,8 @@ function meteorBegin(level) {
   options = [];
   metDone = new Set();
   updateHUD();
-  refreshOptions();
-  renderOptions();
+  gwStart("meteor", mWriteApi);
+  if (!gw) { refreshOptions(); renderOptions(); }
   switchScreen(gameEl);
   // resize หลังจอแสดงแล้ว: groundY อ่าน offsetTop จริง และฉาก (สีตามระดับ HSK) ถูกอบใหม่
   resize();
@@ -549,12 +560,13 @@ function crSetupArt(mode) {
 
 function endGame() {
   running = false;
+  gwStop();
   music.stop();
   stopSpeech();
   sfx.over();
   showGameOver("เกมจบ!", score,
-    `ทำลายอุกกาบาต ${destroyed} ลูก • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label}`,
-    `cr_best_${catPrefix()}${currentLevel}_${difficulty}`, { mode: "meteor" });
+    `ทำลายอุกกาบาต ${destroyed} ลูก • ${levelDisplayName(currentLevel)} • ${DIFF[difficulty].label}${gwOn("meteor") ? " • เขียนคำ" : ""}`,
+    meteorBestKey(), { mode: "meteor" });
 }
 
 function saveBest(bestKeyStr, scoreVal) {

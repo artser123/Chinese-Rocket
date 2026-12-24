@@ -6893,5 +6893,48 @@ body.ms-on :is(#quiz, #sentQuiz, #matching, #bomb) { padding-top: calc(46px + va
 .over-review .r-th { grid-column: 2 / 4; font-size: 14px; line-height: 1.4; color: #cfe8d6; }
 #gameLoad[data-mode="race"] .load-runner { background-image: url(icons/race/sedan.webp); transform: none; }
 
+/* ---------- โหมดเขียนคำของเกมยิงอุกกาบาต/ซอมบี้ (js/23-gamewrite.js) ----------
+   แทนปุ่มเลือกคำ 4 ปุ่ม: คำ พินอิน คำแปล อยู่ซ้าย กรอบเขียนอยู่ขวา (มือขวาเขียนแล้วไม่บังคำ) */
+#rocketBar.writing, #zombieBar.writing { display: block; }
+#rocketBar.writing > button, #zombieBar.writing > button { display: none; }
+#gwPanel {
+  --gw: clamp(146px, min(46vw, 27vh), 236px);
+  --gc: 57, 230, 255;
+  display: flex; align-items: stretch; gap: 10px;
+  width: min(560px, 100%); margin: 0 auto;
+}
+#gwPanel[data-mode="zombie"] { --gc: 69, 255, 138; }
+#gwPanel[hidden] { display: none; }
+.gw-info {
+  flex: 1; min-width: 0; height: var(--gw);
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+  padding: 8px; overflow: hidden; text-align: center;
+  border: 2px solid rgba(var(--gc), .5); border-radius: var(--r-cut);
+  background: rgba(12, 16, 44, .93); box-shadow: 0 5px 0 #070a22, 0 10px 16px rgba(0, 0, 0, .5);
+}
+#gwChars { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#gwChars:empty, #gwPy:empty, #gwTh:empty, #gwStatus:empty { display: none; }
+#gwChars .bomb-char { padding: 1px 7px 3px; font-size: clamp(20px, 5.8vw, 30px); line-height: 1.25; }
+#gwPy { font: 600 clamp(15px, 4.4vw, 21px)/1.25 var(--font-pinyin); color: #8fd3ff; }
+#gwTh { font-size: clamp(13px, 3.7vw, 17px); line-height: 1.35; color: #cfe8d6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#gwStatus { font-size: 14px; line-height: 1.4; color: #ffd76a; }
+#gwBox {
+  flex: none; width: var(--gw); height: var(--gw); box-sizing: border-box;
+  border: 3px solid rgb(var(--gc)); touch-action: none; cursor: crosshair;
+  box-shadow: 0 5px 0 #070a22, 0 0 18px rgba(var(--gc), .35), 0 10px 16px rgba(0, 0, 0, .5);
+}
+#gwPanel.idle #gwBox { filter: brightness(.6); }
+#gwPanel.idle #gwBox svg { visibility: hidden; }
+#gwPanel.hit #gwBox { animation: gwHit .45s ease-out; }
+#gwPanel.lost #gwBox { animation: actShake .3s, gwLost .5s ease-out; }
+@keyframes gwHit { 0% { background-color: #a9ffc4; border-color: #45ff8a; transform: scale(1.05); } 100% { transform: none; } }
+@keyframes gwLost { 0% { background-color: #ffb0a8; border-color: #ff3b3b; } }
+@media (max-height: 520px) {
+  #gwChars .bomb-char { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gwPanel.hit #gwBox, #gwPanel.lost #gwBox, #gwChars .bomb-char { animation: none; }
+}
+
 /* แสงพื้นหลัง (::before) กว้างกว่าจอ: ไม่ให้หน้าแรก/หน้าตั้งค่าเลื่อนซ้ายขวาได้ */
 #menu, #setup { overflow-x: hidden; }
